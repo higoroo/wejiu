@@ -63,7 +63,7 @@ button,input,select{font:inherit;color:inherit}
 const SB_URL='https://huagprlfwnmjrxfwkeak.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh1YWdwcmxmd25tanJ4ZndrZWFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1NDA1NjcsImV4cCI6MjA5MjExNjU2N30.oqLCi5qSdBRPnHFye0sy8rlaKQ-KcWL8W6sauNYbCB4';
 const sb=supabase.createClient(SB_URL,SB_KEY);
-const S={me:null,pessoa:null,acad:null,planos:[],alunos:[],meus:[],acads:{},planosAc:{},tab:'alunos',cobs:[],cobTab:'atr',view:'boot',papel:'aluno',busca:null};
+const S={me:null,pessoa:null,acad:null,planos:[],alunos:[],meus:[],acads:{},planosAc:{},tab:'alunos',cobs:[],cobTab:'atr',cobsA:[],tabA:'ini',maisAc:false,view:'boot',papel:'aluno',busca:null};
 const CONVITE=(new URLSearchParams(location.search).get('c')||'').toUpperCase();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -131,6 +131,8 @@ async function loadAluno(){
   (ok(await sb.from('wj_academias').select('*').in('id',ids))||[]).forEach(a=>S.acads[a.id]=a);
   (ok(await sb.from('wj_planos').select('*').in('academia_id',ids))||[]).forEach(p=>S.planosAc[p.id]=p);
  }
+ const aids=S.meus.map(a=>a.id);
+ S.cobsA=aids.length?(ok(await sb.from('wj_cobrancas').select('*').in('aluno_id',aids).order('vencimento'))||[]):[];
 }
 async function recarregar(){await load()}
 
@@ -200,16 +202,64 @@ function tAjustes(){const a=S.acad;
  <div class="lab">Planos</div>${planos}
  ${S.planos.length?`<button class="btn o" style="margin-top:14px" onclick="editarPlano()">+ Novo plano</button>`:''}`}
 
-function vAluno(){const p={...S.pessoa,...(S.atual||{})},pn=(p.nome||'').split(' ')[0]||'aluno';
- const cards=S.meus.filter(m=>m.status!=='inativo').map(m=>{const ac=S.acads[m.academia_id],pl=S.planosAc[m.plano_id];
-  return `<div class="box"><div class="nm">${esc(ac?ac.nome:'Academia')}</div>${m.status==='pendente'?`<div class="ds" style="font-size:14px;margin-top:6px">Aguardando o professor aprovar sua entrada.</div>`
-  :`<div class="ds" style="font-size:14px;margin-top:6px">${pl?esc(pl.nome)+' · '+money(pl.valor):'Plano ainda não definido'}${m.pago_ate?'<br>Pago até '+dBR(m.pago_ate):''}</div>`}</div>`}).join('');
- return `<div class="wrap">${topbar()}<div class="h2">Olá,<br>${esc(pn)}</div>
+function navAluno(){const t=[['ini','Início'],['pag','Pagamentos']];
+ return `<div class="nav"><div>${t.map(([k,l])=>`<button class="${S.tabA===k?'on':''}" onclick="S.tabA='${k}';draw();scrollTo(0,0)">${l}</button>`).join('')}</div></div>`}
+function vAluno(){return `<div class="wrap">${topbar()}${S.tabA==='pag'?vPag():vInicio()}</div>${navAluno()}`}
+const atual=()=>({...S.pessoa,...(S.atual||{})});
+function vInicio(){const p=atual(),pn=(p.nome||'').split(' ')[0]||'aluno';
+ const vivos=S.meus.filter(m=>m.status!=='inativo');
+ const cards=vivos.map(m=>{const ac=S.acads[m.academia_id],pl=S.planosAc[m.plano_id];
+  const ab=S.cobsA.filter(c=>c.aluno_id===m.id&&c.status==='aberta');const tot=ab.reduce((t,c)=>t+calc(c,ac).total,0);
+  const corpo=m.status==='pendente'?`<div class="ds" style="font-size:14px;margin-top:6px">Aguardando o professor aprovar sua entrada.</div>`
+   :`<div class="ds" style="font-size:14px;margin-top:6px">${pl?esc(pl.nome)+' · '+money(pl.valor):'Plano ainda não definido'}${m.pago_ate?'<br>Pago até '+dBR(m.pago_ate):''}</div>
+     ${ab.length?`<div class="row" style="margin-top:10px;cursor:pointer" onclick="S.tabA='pag';draw()"><span class="chip ${ab.some(c=>calc(c,ac).dias>ac.carencia_dias)?'late':'soon'}">${ab.length} em aberto · ${money(tot)}</span><span class="mut" style="font-size:13px">Ver pagamentos ›</span></div>`:''}`;
+  return `<div class="box"><div class="nm">${esc(ac?ac.nome:'Academia')}</div>${corpo}<button class="lnk" style="margin:10px 0 0;font-size:13px;text-align:left" onclick="sairAcForm('${m.id}')">${m.status==='pendente'?'Cancelar pedido':'Sair desta academia'}</button></div>`}).join('');
+ const caixa=`${fld('Código da academia',inp('cod',S.busca?.codigo||CONVITE,'Ex.: A3F9C2','text','autocapitalize="characters" style="text-transform:uppercase"'))}<button class="btn o" onclick="run(()=>buscarAcad(),this)">Buscar</button>`;
+ return `<div class="h2">Olá,<br>${esc(pn)}</div>
  <div style="margin:14px 0 4px">${belt(p.faixa,p.grau,150,24)}</div><div class="meta">${faixaTxt(p.faixa,p.grau)}</div>
  <div class="lab">Minhas academias</div>${cards||`<div class="empty">Você ainda não está em nenhuma academia.</div>`}
- <div class="lab">Entrar numa academia</div>${fld('Código da academia',inp('cod',S.busca?.codigo||CONVITE,'Ex.: A3F9C2','text','autocapitalize="characters" style="text-transform:uppercase"'))}
- <button class="btn o" onclick="run(()=>buscarAcad(),this)">Buscar</button>
- <button class="lnk" onclick="criarComoProf()">Sou professor — criar minha academia</button></div>`}
+ ${vivos.length&&!S.maisAc?`<button class="lnk" style="text-align:left;margin:14px 0 0" onclick="S.maisAc=true;draw()">+ Entrar em outra academia</button>`:`<div class="lab">Entrar ${vivos.length?'em outra':'numa'} academia</div>${caixa}`}
+ <button class="lnk" onclick="criarComoProf()">Sou professor — criar minha academia</button>`}
+
+function vPag(){const meus=S.meus.filter(m=>m.status==='ativo');
+ if(!meus.length)return `<div class="h2">Pagamentos</div><div class="empty">Quando você entrar numa academia e o professor aprovar, suas mensalidades aparecem aqui.</div>`;
+ return `<div class="h2">Pagamentos</div>${meus.map(blocoPag).join('')}`}
+function blocoPag(m){const A=S.acads[m.academia_id]||{},P=S.planosAc[m.plano_id],hoje=hojeStr();
+ const cs=S.cobsA.filter(c=>c.aluno_id===m.id),ab=cs.filter(c=>c.status==='aberta').sort((a,b)=>a.vencimento.localeCompare(b.vencimento)),
+  hist=cs.filter(c=>c.status==='paga'||c.status==='isenta').sort((a,b)=>b.vencimento.localeCompare(a.vencimento));
+ let prog='';
+ if(P&&m.pago_ate){const ini=addMonths(addDays(m.pago_ate,1),-P.meses),tot=Math.max(1,diffDias(m.pago_ate,ini)+1),pas=Math.min(tot,Math.max(0,diffDias(hoje,ini)+1)),falta=diffDias(m.pago_ate,hoje);
+  prog=`<div class="box"><div class="row"><div class="nm">${esc(P.nome)}</div><b style="margin-left:auto;font-weight:500">${money(P.valor)}</b></div>
+   <div style="height:8px;border:1px solid var(--fg);border-radius:99px;overflow:hidden;margin:12px 0 8px"><div style="width:${Math.round(pas/tot*100)}%;height:100%;background:var(--inv)"></div></div>
+   <div class="ds">${falta>=0?`Pago até ${dBR(m.pago_ate)} · faltam ${falta} dia${falta===1?'':'s'}`:`Pago até ${dBR(m.pago_ate)} · <span class="red">vencido há ${-falta} dia${falta===-1?'':'s'}</span>`}</div></div>`}
+ else if(P)prog=`<div class="box"><div class="row"><div class="nm">${esc(P.nome)}</div><b style="margin-left:auto;font-weight:500">${money(P.valor)}</b></div></div>`;
+ const linha=(c,i)=>{const k=calc(c,A);let ds,chip;
+  if(k.dias<0){ds=`Vence dia ${dm(c.vencimento)}`;chip=`<span class="chip soon">em ${-k.dias} dia${k.dias===-1?'':'s'}</span>`}
+  else if(k.dias===0){ds='Vence hoje';chip='<span class="chip soon">hoje</span>'}
+  else if(k.comMulta){ds=`Venceu dia ${dm(c.vencimento)} · com multa e juros`;chip=`<span class="chip late">! ${k.dias} dias</span>`}
+  else{ds=`Venceu dia ${dm(c.vencimento)} · sem multa até ${dm(addDays(c.vencimento,A.carencia_dias))}`;chip=`<span class="chip soon">${k.dias} dia${k.dias===1?'':'s'}</span>`}
+  return `<div class="it ${i?'':'f'}" onclick="pagarPix('${c.id}')"><div style="min-width:0"><div class="nm">${money(k.total)}</div><div class="ds">${ds}</div></div><div class="r">${chip}<span class="btn sm">Pagar</span></div></div>`};
+ return `<div class="meta" style="margin:8px 0 12px">${esc(A.nome||'')}</div>${prog}
+ <div class="lab">Em aberto</div>${ab.length?ab.map(linha).join(''):`<div class="empty">Nada em aberto. Tudo em dia. 👊</div>`}
+ ${hist.length?`<div class="lab">Histórico</div>${hist.map((c,i)=>`<div class="it ${i?'':'f'}" style="cursor:default"><div><div class="nm">${c.status==='paga'?money(c.valor_pago??c.valor):'Isento'}</div><div class="ds">${dm(c.vencimento)}/${c.vencimento.slice(2,4)} · ${c.status==='paga'?'pago em '+dBR((c.pago_em||'').slice(0,10))+(c.forma?' · '+esc(c.forma):''):esc(c.motivo||'')}</div></div><div class="r"><span class="chip ${c.status==='paga'?'':'soon'}">${c.status==='paga'?'✓ pago':'isento'}</span></div></div>`).join('')}`:''}`}
+
+function pagarPix(id){const c=S.cobsA.find(x=>x.id===id),m=S.meus.find(x=>x.id===c.aluno_id),A=S.acads[m.academia_id]||{},P=S.planosAc[m.plano_id],k=calc(c,A);
+ const pix=A.pix_chave?pixPayload(chavePix(A.pix_tipo,A.pix_chave),A.pix_nome||A.nome,A.pix_cidade,k.total):'';
+ window.__pix=pix;
+ sheet(`<h3>${money(k.total)}</h3><div class="meta" style="margin-bottom:12px">${esc(A.nome||'')} · vencimento ${dBR(c.vencimento)}${k.comMulta?`<br>Inclui multa e juros de ${money(k.multa+k.juros)}`:''}</div>
+ ${pix?`<div class="lab" style="margin-top:6px">Pix copia e cola</div><div class="box"><div class="pixc">${esc(pix)}</div></div>
+  <button class="btn" style="margin-top:14px" onclick="copiar(window.__pix)">Copiar Pix copia e cola</button>
+  <div class="ds" style="margin-top:8px">Abra o app do seu banco, escolha Pix → copia e cola e cole o código.</div>`
+  :`<div class="box"><div class="ds" style="font-size:14px">O professor ainda não cadastrou a chave Pix. Combine o pagamento direto com ele.</div></div>`}
+ ${P&&P.link_cartao?`<a class="btn o" style="margin-top:12px;text-decoration:none" href="${esc(P.link_cartao)}" target="_blank" rel="noopener">Pagar no cartão</a>`:''}
+ <div class="ds" style="margin-top:14px">Depois de pagar, o professor confirma e a cobrança sai desta lista.</div>`)}
+
+function sairAcForm(id){const m=S.meus.find(x=>x.id===id),A=S.acads[m.academia_id]||{},pend=m.status==='pendente';
+ const ab=S.cobsA.filter(c=>c.aluno_id===id&&c.status==='aberta'),tot=ab.reduce((t,c)=>t+calc(c,A).total,0);
+ sheet(`<h3>${pend?'Cancelar pedido':'Sair desta academia'}</h3><div class="meta" style="margin-bottom:14px">${esc(A.nome||'')}</div>
+ <div class="ds" style="font-size:14px;line-height:1.45;margin-bottom:16px">${pend?'Seu pedido de entrada será cancelado.':`Seu histórico de treinos e graduações continua com você. A academia deixa de aparecer aqui.${ab.length?`<br><br><b>Atenção:</b> você tem ${money(tot)} em aberto. Sair não cancela essa cobrança — combine com o professor.`:''}`}</div>
+ <button class="btn" onclick="run(()=>sairAc('${id}'),this)">${pend?'Cancelar pedido':'Sair da academia'}</button><button class="lnk" onclick="closeSheet()">Voltar</button>`)}
+async function sairAc(id){ok(await sb.rpc('wj_sair_academia',{p_aluno:id}));closeSheet();toast('Pronto');await recarregar()}
 
 /* ---------- auth ---------- */
 async function entrar(){ok(await sb.auth.signInWithPassword({email:v('em'),password:v('pw')}));await load()}
@@ -219,7 +269,7 @@ async function criarConta(){
  const d=ok(await sb.auth.signUp({email:em,password:pw,options:{data:meta}}));
  if(!d.session){S.view='login';draw();return toast('Conta criada. Confirme o e-mail e entre.')}
  await load()}
-async function sair(){await sb.auth.signOut();S.acad=null;S.pularCriar=false;S.papel='aluno';S.tmp=null;S.meus=[];S.alunos=[];S.convitado=false;S.view='login';draw()}
+async function sair(){await sb.auth.signOut();S.acad=null;S.pularCriar=false;S.papel='aluno';S.tmp=null;S.meus=[];S.alunos=[];S.cobs=[];S.cobsA=[];S.tabA='ini';S.maisAc=false;S.convitado=false;S.view='login';draw()}
 function criarComoProf(){S.view='criar';draw()}
 
 /* ---------- professor ---------- */
@@ -302,7 +352,7 @@ const money0=v=>'R$ '+Math.round(v||0).toLocaleString('pt-BR');
 const alunoDe=c=>S.alunos.find(a=>a.id===c.aluno_id);
 const planoDe=c=>S.planos.find(p=>p.id===c.plano_id);
 
-function calc(c){const A=S.acad,dias=diffDias(hojeStr(),c.vencimento);let multa=0,juros=0;
+function calc(c,A=S.acad){const dias=diffDias(hojeStr(),c.vencimento);let multa=0,juros=0;
  if(c.status==='aberta'&&dias>A.carencia_dias&&A.multa_ativa){multa=+c.valor*A.multa_pct/100;juros=+c.valor*(A.juros_mes_pct/100)*(dias/30)}
  multa=r2(multa);juros=r2(juros);return{dias,multa,juros,total:r2(+c.valor+multa+juros),comMulta:multa+juros>0}}
 function etapa(dias){const L=[...(S.acad.avisos_dias||[-3,0,3,7])].sort((a,b)=>a-b);if(!L.length)return null;const last=L[L.length-1];
@@ -433,7 +483,7 @@ async function buscarAcad(c){const cod=(c||v('cod')).toUpperCase();if(!cod)throw
  if(!a)throw new Error('Código não encontrado');S.busca={codigo:cod,id:a.id,nome:a.nome};
  sheet(`<h3>${esc(a.nome)}</h3><div class="meta" style="margin-bottom:16px">Enviar pedido para entrar nesta academia? O professor precisa aprovar.</div>
  <button class="btn" onclick="run(()=>pedirEntrada('${esc(cod)}'),this)">Pedir para entrar</button><button class="lnk" onclick="closeSheet()">Cancelar</button>`)}
-async function pedirEntrada(cod){ok(await sb.rpc('wj_pedir_entrada',{p_codigo:cod}));closeSheet();S.busca=null;toast('Pedido enviado');await recarregar()}
+async function pedirEntrada(cod){ok(await sb.rpc('wj_pedir_entrada',{p_codigo:cod}));closeSheet();S.busca=null;S.maisAc=false;toast('Pedido enviado');await recarregar()}
 
 /* ---------- start ---------- */
 tema();
