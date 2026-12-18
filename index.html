@@ -2,6 +2,8 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>wejiu</title><meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="wejiu"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -153,6 +155,7 @@ function vLogin(){return `<div class="wrap"><div class="logo big">${WM}</div><di
  ${fld('Senha',inp('pw','','••••••','password','autocomplete="current-password"'))}
  <button class="btn" style="margin-top:6px" onclick="run(entrar,this)">Entrar</button>
  <button class="lnk" onclick="S.view='signup';draw()">Criar conta</button>
+ ${botaoInstalar('btn o" style="margin-top:14px')}
  <button class="lnk" style="margin-top:6px" onclick="S.view='esqueci';S.resetOk=false;draw()">Esqueci minha senha</button>
  <button class="lnk" style="margin-top:6px;font-size:13px" onclick="abrirTermos()">Termos e privacidade</button>
  <button class="lnk" style="margin-top:6px;font-size:13px" onclick="alternarTema()">Modo escuro / claro</button></div>`}
@@ -209,7 +212,8 @@ function tAjustes(){const a=S.acad;
  <button class="btn" onclick="run(salvarAjustes,this)">Salvar ajustes</button>
  <div class="lab">Planos</div>${planos}
  ${S.planos.length?`<button class="btn o" style="margin-top:14px" onclick="editarPlano()">+ Novo plano</button>`:''}
- <button class="lnk" style="margin-top:26px;font-size:13px" onclick="abrirTermos()">Termos e privacidade</button>`}
+ ${botaoInstalar('btn o" style="margin-top:22px')}
+ <button class="lnk" style="margin-top:18px;font-size:13px" onclick="abrirTermos()">Termos e privacidade</button>`}
 
 function navAluno(){const t=[['ini','Início'],['evo','Evolução'],['pag','Pagamentos']];
  return `<div class="nav"><div>${t.map(([k,l])=>`<button class="${S.tabA===k?'on':''}" onclick="S.tabA='${k}';draw();scrollTo(0,0)">${l}</button>`).join('')}</div></div>`}
@@ -230,6 +234,7 @@ function vInicio(){const p=atual(),pn=(p.nome||'').split(' ')[0]||'aluno';
  <div class="lab">Minhas academias</div>${cards||`<div class="empty">Você ainda não está em nenhuma academia.</div>`}
  ${vivos.length&&!S.maisAc?`<button class="lnk" style="text-align:left;margin:14px 0 0" onclick="S.maisAc=true;draw()">+ Entrar em outra academia</button>`:`<div class="lab">Entrar ${vivos.length?'em outra':'numa'} academia</div>${caixa}`}
  <button class="lnk" onclick="criarComoProf()">Sou professor — criar minha academia</button>
+ ${botaoInstalar('btn o" style="margin-top:22px')}
  <button class="lnk" style="margin-top:6px;font-size:13px" onclick="abrirTermos()">Termos e privacidade</button>`}
 
 function vPag(){const meus=S.meus.filter(m=>m.status==='ativo');
@@ -612,6 +617,24 @@ async function buscarAcad(c){const cod=(c||v('cod')).toUpperCase();if(!cod)throw
  <button class="btn" onclick="run(()=>pedirEntrada('${esc(cod)}'),this)">Pedir para entrar</button><button class="lnk" onclick="closeSheet()">Cancelar</button>`)}
 async function pedirEntrada(cod){ok(await sb.rpc('wj_pedir_entrada',{p_codigo:cod}));closeSheet();S.busca=null;S.maisAc=false;toast('Pedido enviado');await recarregar()}
 
+
+/* ---------- instalar como app (PWA) ---------- */
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
+window.addEventListener('appinstalled',()=>{deferredInstall=null;toast('App instalado!');if(S.view!=='boot')draw()});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ehIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const embutido=()=>/FBAN|FBAV|Instagram|Snapchat|TikTok|MicroMessenger|Line\//.test(navigator.userAgent);
+const botaoInstalar=(cls)=>standalone()?'':`<button class="${cls}" onclick="instalar()">Instalar app no celular</button>`;
+async function instalar(){
+ if(deferredInstall){const d=deferredInstall;deferredInstall=null;d.prompt();try{await d.userChoice}catch(e){}return}
+ const passos=embutido()
+  ?`<p class="ds" style="font-size:14px;line-height:1.5">Você abriu o wejiu dentro de outro app (Instagram, Facebook…). Para instalar, abra no navegador do celular:</p><ol class="ds" style="font-size:14px;line-height:1.6;padding-left:20px;margin:10px 0"><li>Toque nos <b>três pontinhos</b> (ou no ícone de compartilhar).</li><li>Escolha <b>Abrir no navegador</b> (Chrome ou Safari).</li><li>Depois toque em <b>Instalar app no celular</b> de novo.</li></ol>`
+  :ehIOS()
+  ?`<ol class="ds" style="font-size:14.5px;line-height:1.7;padding-left:20px;margin:6px 0 4px"><li>Abra este endereço no <b>Safari</b>.</li><li>Toque no botão <b>Compartilhar</b> (quadrado com uma seta para cima).</li><li>Role e toque em <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>.</li></ol>`
+  :`<ol class="ds" style="font-size:14.5px;line-height:1.7;padding-left:20px;margin:6px 0 4px"><li>Abra este endereço no <b>Chrome</b>.</li><li>Toque no menu <b>⋮</b> (três pontinhos).</li><li>Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</li></ol>`;
+ sheet(`<h3>Instalar o wejiu</h3><div class="meta" style="margin-bottom:12px">Fica na tela inicial como um app, sem precisar de loja.</div>${passos}<button class="btn" style="margin-top:16px" onclick="closeSheet()">Entendi</button>`)}
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* ---------- start ---------- */
 tema();
 if(CONVITE)S.papel='aluno';
