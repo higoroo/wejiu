@@ -1,0 +1,7 @@
+// wejiu · service worker mínimo.
+// NÃO guarda nada em cache: o app sempre vem da rede, então toda atualização chega na hora
+// (evita o problema de ficar preso numa versão antiga).
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));await self.clients.claim()})()));
+self.addEventListener('fetch',()=>{});
