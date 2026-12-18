@@ -13,7 +13,10 @@
 html.dark{--red:#F0393F;--bg:#0a0a0a;--fg:#f2f2f0;--mut:#8c8c8c;--line:#2a2a2a;--card:#151515;--inv:#f2f2f0;--invt:#0a0a0a;--dim:#4a4a4a}
 html,body{background:var(--bg);color:var(--fg);font-family:Jost,system-ui,sans-serif;min-height:100%}
 button,input,select{font:inherit;color:inherit}
-.wrap{max-width:440px;margin:0 auto;padding:20px 22px 110px}
+.wrap{max-width:440px;margin:0 auto;padding:20px 22px 110px;position:relative}
+.wrap.col{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.tbtn{background:none;border:0;color:var(--fg);cursor:pointer;padding:6px;line-height:0}.tbtn.abs{position:absolute;top:16px;right:16px}
+.foot{margin-top:auto;padding:40px 0 6px;text-align:center}.foot .lnk{display:inline;margin:0 9px;font-size:13px}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;font-size:13px;color:var(--mut)}
 .top .acts{display:flex;gap:16px;align-items:center}.top button{background:none;border:0;color:var(--mut);cursor:pointer;font-size:13px;padding:4px}
 .logo{font-size:26px;letter-spacing:-.01em;color:var(--fg)}.logo.big{font-size:54px;text-align:center;margin:56px 0 8px}
@@ -78,6 +81,9 @@ const num=v=>{v=String(v??'').trim();if(!v)return null;return v.includes(',')?Nu
 const FAIXAS=['branca','azul','roxa','marrom','preta'];
 const BELT={branca:'#f2f2f2',azul:'#1d4ed8',roxa:'#6d28d9',marrom:'#6b4423',preta:'#111'};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const SOL='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></svg>';
+const LUA='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z"/></svg>';
+const temaBtn=(cls='')=>{const d=document.documentElement.classList.contains('dark');return `<button data-tema class="tbtn ${cls}" onclick="alternarTema()" aria-label="${d?'Mudar para o modo claro':'Mudar para o modo escuro'}" title="${d?'Mudar para o modo claro':'Mudar para o modo escuro'}">${d?LUA:SOL}</button>`};
 const WM=`<span style="font-weight:200">we</span><span style="font-weight:600">jiu</span>`;
 function belt(c,g,w=60,h=11){const bx=w*.70,bw=w*.20;let st='';for(let i=0;i<g;i++)st+=`<rect x="${bx+bw-(i+1)*(h*.28)-3}" y="${h*.08}" width="${h*.14}" height="${h*.84}" fill="#fff"/>`;const bar=c==='preta'?'#c81e1e':'#111';
  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect x="1" y="1" width="${w-2}" height="${h-2}" rx="${h*.12}" fill="${BELT[c]||'#ddd'}" style="stroke:var(--fg)" stroke-width="1"/><rect x="${bx}" y="1" width="${bw}" height="${h-2}" fill="${bar}"/>${st}</svg>`}
@@ -149,18 +155,16 @@ function draw(){
  const f={boot:()=>`<div class="wrap"><div class="logo big">${WM}</div></div>`,login:vLogin,signup:vSignup,esqueci:vEsqueci,novasenha:vNovaSenha,termos:vTermos,criar:vCriar,prof:vProf,aluno:vAluno}[S.view];
  a.innerHTML=f();
 }
-const topbar=()=>`<div class="top"><div class="logo">${WM}</div><div class="acts"><button onclick="alternarTema()" title="Modo escuro">${document.documentElement.classList.contains('dark')?'Claro':'Escuro'}</button><button onclick="sair()">Sair</button></div></div>`;
-function vLogin(){return `<div class="wrap"><div class="logo big">${WM}</div><div class="tag">nosso jiu</div>
+const topbar=()=>`<div class="top"><div class="logo">${WM}</div><div class="acts">${temaBtn()}<button onclick="sair()">Sair</button></div></div>`;
+function vLogin(){return `<div class="wrap col">${temaBtn('abs')}<div class="logo big">${WM}</div><div class="tag">nosso jiu</div>
  ${fld('E-mail',inp('em','','voce@email.com','email','autocomplete="email"'))}
  ${fld('Senha',inp('pw','','••••••','password','autocomplete="current-password"'))}
  <button class="btn" style="margin-top:6px" onclick="run(entrar,this)">Entrar</button>
  <button class="lnk" onclick="S.view='signup';draw()">Criar conta</button>
  ${botaoInstalar('btn o" style="margin-top:14px')}
- <button class="lnk" style="margin-top:6px" onclick="S.view='esqueci';S.resetOk=false;draw()">Esqueci minha senha</button>
- <button class="lnk" style="margin-top:6px;font-size:13px" onclick="abrirTermos()">Termos e privacidade</button>
- <button class="lnk" style="margin-top:6px;font-size:13px" onclick="alternarTema()">Modo escuro / claro</button></div>`}
+ <div class="foot"><button class="lnk" onclick="S.view='esqueci';S.resetOk=false;draw()">Esqueci minha senha</button><span class="mut">·</span><button class="lnk" onclick="abrirTermos()">Termos e privacidade</button></div></div>`}
 function vSignup(){const prof=S.papel==='professor';
- return `<div class="wrap"><div class="logo" style="margin-bottom:6px">${WM}</div><div class="h2" style="margin-bottom:18px">Criar conta</div>
+ return `<div class="wrap">${temaBtn('abs')}<div class="logo" style="margin-bottom:6px">${WM}</div><div class="h2" style="margin-bottom:18px">Criar conta</div>
  <div class="seg"><button class="${!prof?'on':''}" onclick="S.papel='aluno';keep();draw()">Sou aluno</button><button class="${prof?'on':''}" onclick="S.papel='professor';keep();draw()">Sou professor</button></div>
  ${fld('Nome',inp('nome',S.tmp?.nome,'Seu nome','text','autocomplete="name"'))}
  ${fld('WhatsApp (opcional)',inp('tel',S.tmp?.tel,'(16) 99999-9999','tel','autocomplete="tel"'))}
@@ -343,7 +347,7 @@ function gradInfo(id){const g=S.grads.find(x=>x.id===id);sheet(`<h3>Faixa ${g.fa
 async function removerGrad(id){ok(await sb.from('wj_graduacoes').delete().eq('id',id));closeSheet();await recarregar()}
 
 
-function vEsqueci(){return `<div class="wrap"><div class="logo" style="margin-bottom:6px">${WM}</div><div class="h2" style="margin-bottom:10px">Recuperar<br>senha</div>
+function vEsqueci(){return `<div class="wrap">${temaBtn('abs')}<div class="logo" style="margin-bottom:6px">${WM}</div><div class="h2" style="margin-bottom:10px">Recuperar<br>senha</div>
  ${S.resetOk?`<div class="box"><div class="nm">Pedido enviado</div><div class="ds" style="font-size:14px;line-height:1.45;margin-top:6px">Se esse e-mail tem conta, você vai receber um link para criar uma nova senha. Olhe também a caixa de spam. O link vale por pouco tempo.</div></div>
   <button class="btn o" style="margin-top:14px" onclick="S.view='login';draw()">Voltar para o login</button>`
  :`<div class="meta" style="margin-bottom:16px">Informe o e-mail da sua conta e enviamos um link para criar uma nova senha.</div>
@@ -351,7 +355,7 @@ function vEsqueci(){return `<div class="wrap"><div class="logo" style="margin-bo
   <button class="btn" onclick="run(enviarReset,this)">Enviar link</button><button class="lnk" onclick="S.view='login';draw()">Voltar</button>`}</div>`}
 async function enviarReset(){const em=v('em');if(!em)throw new Error('Informe o e-mail');
  ok(await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname}));S.resetOk=true;draw()}
-function vNovaSenha(){return `<div class="wrap"><div class="logo" style="margin-bottom:6px">${WM}</div><div class="h2" style="margin-bottom:10px">Nova senha</div><div class="meta" style="margin-bottom:16px">Escolha a senha que você vai usar daqui pra frente.</div>
+function vNovaSenha(){return `<div class="wrap">${temaBtn('abs')}<div class="logo" style="margin-bottom:6px">${WM}</div><div class="h2" style="margin-bottom:10px">Nova senha</div><div class="meta" style="margin-bottom:16px">Escolha a senha que você vai usar daqui pra frente.</div>
  ${fld('Nova senha (mín. 6)',inp('np','','••••••','password','autocomplete="new-password"'))}${fld('Repita a nova senha',inp('np2','','••••••','password','autocomplete="new-password"'))}
  <button class="btn" onclick="run(salvarNovaSenha,this)">Salvar nova senha</button></div>`}
 async function salvarNovaSenha(){const a=v('np'),b=v('np2');if(a.length<6)throw new Error('A senha precisa ter ao menos 6 caracteres');if(a!==b)throw new Error('As senhas não são iguais');
@@ -359,7 +363,7 @@ async function salvarNovaSenha(){const a=v('np'),b=v('np2');if(a.length<6)throw 
 
 const contatoTxt=()=>CONTATO?`<a href="mailto:${esc(CONTATO)}">${esc(CONTATO)}</a>`:'<b class="red">[defina o e-mail de contato no código: const CONTATO]</b>';
 function abrirTermos(){S.voltar=S.view;S.view='termos';draw();scrollTo(0,0)}
-function vTermos(){return `<div class="wrap leg"><div class="top"><div class="logo">${WM}</div><div class="acts"><button onclick="S.view=S.voltar||'login';draw()">‹ Voltar</button></div></div>
+function vTermos(){return `<div class="wrap leg"><div class="top"><div class="logo">${WM}</div><div class="acts">${temaBtn()}<button onclick="S.view=S.voltar||'login';draw()">‹ Voltar</button></div></div>
 <div class="h2">Termos e<br>privacidade</div><div class="meta">Atualizado em 17/12/2026</div>
 
 <h4>TERMOS DE USO</h4>
