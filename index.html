@@ -50,6 +50,10 @@ button,input,select{font:inherit;color:inherit}
 #sheet .in{background:var(--bg);width:100%;max-width:440px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px 22px 30px;border:1px solid var(--line)}
 #sheet h3{font-weight:300;font-size:28px;margin-bottom:4px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--inv);color:var(--invt);padding:11px 16px;border-radius:10px;font-size:14px;z-index:30;display:none;max-width:88%;text-align:center}
+.tabs{display:flex;gap:7px;margin:16px 0 14px;flex-wrap:wrap}.tab{font-size:12.5px;font-weight:500;padding:7px 12px;border-radius:99px;border:1px solid var(--line);color:var(--mut);background:none;cursor:pointer}.tab.on{background:var(--inv);color:var(--invt);border-color:var(--inv)}
+.bub{border:1px solid var(--line);background:var(--card);border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:14.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.pixc{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--mut);word-break:break-all;line-height:1.35}
+.kv.nc{cursor:default}
 .mut{color:var(--mut)}.red{color:var(--red)}.row{display:flex;gap:10px;align-items:center}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;letter-spacing:.2em;font-weight:500}
 .empty{color:var(--mut);font-size:14.5px;line-height:1.45;padding:14px 0}
@@ -59,7 +63,7 @@ button,input,select{font:inherit;color:inherit}
 const SB_URL='https://huagprlfwnmjrxfwkeak.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh1YWdwcmxmd25tanJ4ZndrZWFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1NDA1NjcsImV4cCI6MjA5MjExNjU2N30.oqLCi5qSdBRPnHFye0sy8rlaKQ-KcWL8W6sauNYbCB4';
 const sb=supabase.createClient(SB_URL,SB_KEY);
-const S={me:null,pessoa:null,acad:null,planos:[],alunos:[],meus:[],acads:{},planosAc:{},tab:'alunos',view:'boot',papel:'aluno',busca:null};
+const S={me:null,pessoa:null,acad:null,planos:[],alunos:[],meus:[],acads:{},planosAc:{},tab:'alunos',cobs:[],cobTab:'atr',view:'boot',papel:'aluno',busca:null};
 const CONVITE=(new URLSearchParams(location.search).get('c')||'').toUpperCase();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -114,6 +118,9 @@ async function loadProf(){
  const id=S.acad.id;
  S.planos=ok(await sb.from('wj_planos').select('*').eq('academia_id',id).order('meses').order('valor'))||[];
  S.alunos=ok(await sb.from('wj_alunos').select('*').eq('academia_id',id).order('nome'))||[];
+ const lerCobs=async()=>ok(await sb.from('wj_cobrancas').select('*').eq('academia_id',id).order('vencimento'))||[];
+ S.cobs=await lerCobs();
+ if(await gerarCobrancas())S.cobs=await lerCobs();
 }
 async function loadAluno(){
  S.meus=ok(await sb.from('wj_alunos').select('*').eq('pessoa_id',S.me.id))||[];
@@ -160,15 +167,11 @@ function nav(){const t=[['cob','Cobranças'],['alunos','Alunos'],['aj','Ajustes'
  return `<div class="nav"><div>${t.map(([k,l])=>`<button class="${S.tab===k?'on':''}" onclick="S.tab='${k}';draw();scrollTo(0,0)">${l}</button>`).join('')}</div></div>`}
 function vProf(){const body={cob:tCob,alunos:tAlunos,aj:tAjustes}[S.tab]();return `<div class="wrap">${topbar()}${body}</div>${nav()}`}
 
-function tCob(){const at=S.alunos.filter(a=>a.status==='ativo'),sp=at.filter(a=>!a.plano_id).length,pend=S.alunos.filter(a=>a.status==='pendente').length;
- return `<div class="h2">Cobranças</div><div class="meta">${esc(S.acad.nome)} · ${at.length} aluno${at.length===1?'':'s'}</div>
- <div class="kp"><div><small>Ativos</small><b>${at.length}</b></div><div><small>Sem plano</small><b>${sp}</b></div><div><small>Aguardando</small><b>${pend}</b></div></div>
- <div class="box"><div class="nm">Painel de cobranças</div><div class="ds" style="font-size:14px;line-height:1.45;margin-top:6px">Chega na próxima etapa: cobranças do mês, fila “cobrar hoje” e mensagem com Pix. Por enquanto, cadastre planos e alunos, informando até quando cada um já pagou.</div></div>`}
-
 function tAlunos(){
  const pend=S.alunos.filter(a=>a.status==='pendente'),at=S.alunos.filter(a=>a.status==='ativo'),ina=S.alunos.filter(a=>a.status==='inativo');
  const row=(a,f)=>{const p=S.planos.find(x=>x.id===a.plano_id);
-  return `<div class="it ${f?'f':''}" onclick="abrirAluno('${a.id}')"><div style="min-width:0"><div class="nm">${esc(a.nome)}</div><div class="ds">${p?esc(p.nome):'Sem plano'}${a.pago_ate?' · pago até '+dBR(a.pago_ate):''}</div></div><div class="r">${belt(a.faixa,a.grau)}${a.plano_id?'':'<span class="chip soon">sem plano</span>'}</div></div>`};
+  const od=S.cobs.filter(c=>c.aluno_id===a.id&&c.status==='aberta').map(c=>calc(c).dias).filter(d=>d>S.acad.carencia_dias),mx=od.length?Math.max(...od):0;
+  return `<div class="it ${f?'f':''}" onclick="abrirAluno('${a.id}')"><div style="min-width:0"><div class="nm">${esc(a.nome)}</div><div class="ds">${p?esc(p.nome):'Sem plano'}${a.pago_ate?' · pago até '+dBR(a.pago_ate):''}</div></div><div class="r">${belt(a.faixa,a.grau)}${mx?`<span class="chip late">! ${mx} dias</span>`:(a.plano_id?'':'<span class="chip soon">sem plano</span>')}</div></div>`};
  return `<div class="row" style="align-items:flex-start"><div><div class="h2">Alunos</div><div class="meta">${esc(S.acad.nome)} · ${at.length} ativo${at.length===1?'':'s'}</div></div><button class="btn sm" style="margin-left:auto" onclick="novoAluno()">+ Novo</button></div>
  ${pend.length?`<div class="banner" onclick="listaPendentes()"><b>Novos alunos · ${pend.length} aguardando</b><span>›</span></div>`:''}
  <div class="lab">Ativos</div>
@@ -191,6 +194,8 @@ function tAjustes(){const a=S.acad;
  <div class="kv" style="border-top:1px solid var(--line)" onclick="this.querySelector('.tg').classList.toggle('on')"><span>Cobrar multa e juros</span><span class="tg ${a.multa_ativa?'on':''}" id="a_ma"></span></div>
  <div class="two" style="margin-top:12px">${fld('Multa (%)',inp('a_mp',String(a.multa_pct).replace('.',','),'','text','inputmode="decimal"'))}${fld('Juros (% ao mês)',inp('a_jp',String(a.juros_mes_pct).replace('.',','),'','text','inputmode="decimal"'))}</div>
  ${fld('Carência (dias após o vencimento)',inp('a_ca',a.carencia_dias,'','number','inputmode="numeric" min="0"'))}
+ ${fld('Avisos (dias em relação ao vencimento)',inp('a_av',(a.avisos_dias||[]).join(', '),'-3, 0, 3, 7'))}
+ <div class="ds" style="margin:-6px 0 14px">Ex.: -3 = 3 dias antes; 0 = no dia; 3 = 3 dias depois. Depois do último, repete a cada 7 dias.</div>
  <button class="btn" onclick="run(salvarAjustes,this)">Salvar ajustes</button>
  <div class="lab">Planos</div>${planos}
  ${S.planos.length?`<button class="btn o" style="margin-top:14px" onclick="editarPlano()">+ Novo plano</button>`:''}`}
@@ -221,10 +226,10 @@ function criarComoProf(){S.view='criar';draw()}
 async function criarAcademia(){const n=v('anome');if(!n)throw new Error('Informe o nome da academia');
  ok(await sb.from('wj_academias').insert({dono_id:S.me.id,nome:n}).select().single());S.tab='aj';await load()}
 async function salvarAjustes(){
- const mp=num(v('a_mp')),jp=num(v('a_jp')),ca=parseInt(v('a_ca')||'0',10);
+ const mp=num(v('a_mp')),jp=num(v('a_jp')),ca=parseInt(v('a_ca')||'0',10);const av=v('a_av').split(',').map(x=>parseInt(x.trim(),10)).filter(x=>!isNaN(x)).sort((a,b)=>a-b);if(!av.length)throw new Error('Informe ao menos um dia de aviso');
  if(!v('a_nome'))throw new Error('Informe o nome da academia');if([mp,jp].some(x=>x===null||isNaN(x)||x<0))throw new Error('Multa e juros precisam ser números');
  ok(await sb.from('wj_academias').update({nome:v('a_nome'),pix_tipo:v('a_pt')||null,pix_chave:v('a_pc')||null,pix_nome:v('a_pn')||null,pix_cidade:v('a_pci')||null,
-  multa_ativa:$('#a_ma').classList.contains('on'),multa_pct:mp,juros_mes_pct:jp,carencia_dias:isNaN(ca)?3:ca}).eq('id',S.acad.id));
+  multa_ativa:$('#a_ma').classList.contains('on'),multa_pct:mp,juros_mes_pct:jp,carencia_dias:isNaN(ca)?3:ca,avisos_dias:av}).eq('id',S.acad.id));
  toast('Ajustes salvos');await recarregar()}
 function copiar(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copiado'),()=>toast(t))}
 async function planosExemplo(){const id=S.acad.id;
@@ -247,7 +252,7 @@ function novoAluno(){sheet(`<h3>Novo aluno</h3><div class="meta" style="margin-b
  ${fld('Nome',inp('n_n','','Nome do aluno'))}${fld('WhatsApp',inp('n_t','','(16) 99999-9999','tel'))}
  <div class="two">${fld('Faixa',faixaSel('n_f','branca'))}${fld('Grau',grauSel('n_g',0))}</div>
  ${fld('Plano',planoSel('n_p',''))}
- <div class="two">${fld('Dia do vencimento',diaSel('n_d',''))}${fld('Já pagou até',inp('n_pa','','','date'))}</div>
+ <div class="two">${fld('Dia do vencimento',diaSel('n_d',''))}${fld('Já pagou até',inp('n_pa','','','date'))}</div><div class="ds" style="margin:-4px 0 14px">“Já pagou até” = data até a qual ele está pago. A próxima cobrança vence no primeiro dia do vencimento depois dela.</div>
  <button class="btn" onclick="run(salvarNovoAluno,this)">Cadastrar aluno</button>`)}
 async function salvarNovoAluno(){if(!v('n_n'))throw new Error('Informe o nome');
  ok(await sb.from('wj_alunos').insert({academia_id:S.acad.id,nome:v('n_n'),telefone:v('n_t')||null,faixa:v('n_f'),grau:+v('n_g'),plano_id:v('n_p')||null,dia_venc:v('n_d')?+v('n_d'):null,pago_ate:v('n_pa')||null,status:'ativo'}));
@@ -281,6 +286,146 @@ async function aprovar(id){const m=$('#ap_m');
  ok(await sb.rpc('wj_aprovar_aluno',{p_aluno:id,p_plano:v('ap_p')||null,p_dia:v('ap_d')?+v('ap_d'):null,p_pago_ate:v('ap_pa')||null,p_mesclar:m&&m.value?m.value:null}));
  closeSheet();toast('Aluno aprovado');await recarregar()}
 async function recusar(id){ok(await sb.from('wj_alunos').delete().eq('id',id));closeSheet();await recarregar()}
+
+
+/* ---------- datas e cálculo ---------- */
+const hojeStr=()=>window.__HOJE||(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
+const U=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};
+const fmtU=t=>{const d=new Date(t);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')};
+const addDays=(s,n)=>fmtU(U(s)+n*864e5);
+const addMonths=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return fmtU(Date.UTC(y,m-1+n,Math.min(d,28)))};
+const diffDias=(a,b)=>Math.round((U(a)-U(b))/864e5);
+const proxDia=(base,dia)=>{const [y,m]=base.split('-').map(Number);let c=fmtU(Date.UTC(y,m-1,dia));if(c<=base)c=fmtU(Date.UTC(y,m,dia));return c};
+const dm=d=>dBR(d).slice(0,5);
+const r2=x=>Math.round((x+Number.EPSILON)*100)/100;
+const money0=v=>'R$ '+Math.round(v||0).toLocaleString('pt-BR');
+const alunoDe=c=>S.alunos.find(a=>a.id===c.aluno_id);
+const planoDe=c=>S.planos.find(p=>p.id===c.plano_id);
+
+function calc(c){const A=S.acad,dias=diffDias(hojeStr(),c.vencimento);let multa=0,juros=0;
+ if(c.status==='aberta'&&dias>A.carencia_dias&&A.multa_ativa){multa=+c.valor*A.multa_pct/100;juros=+c.valor*(A.juros_mes_pct/100)*(dias/30)}
+ multa=r2(multa);juros=r2(juros);return{dias,multa,juros,total:r2(+c.valor+multa+juros),comMulta:multa+juros>0}}
+function etapa(dias){const L=[...(S.acad.avisos_dias||[-3,0,3,7])].sort((a,b)=>a-b);if(!L.length)return null;const last=L[L.length-1];
+ if(dias>last)return last+7*Math.floor((dias-last)/7);let s=null;for(const x of L)if(x<=dias)s=x;return s}
+const pendenteAviso=c=>{if(c.status!=='aberta')return false;const e=etapa(calc(c).dias);return e!==null&&(c.aviso_etapa==null||e>c.aviso_etapa)};
+
+/* ---------- geração das cobranças ---------- */
+async function gerarCobrancas(){
+ const hoje=hojeStr(),lead=Math.max(0,-Math.min(0,...(S.acad.avisos_dias||[-3]))),novos=[];
+ for(const a of S.alunos.filter(a=>a.status==='ativo'&&a.plano_id&&a.dia_venc)){
+  const p=S.planos.find(x=>x.id===a.plano_id);if(!p)continue;
+  const minhas=S.cobs.filter(c=>c.aluno_id===a.id&&c.status!=='cancelada');
+  let due=minhas.length?addMonths(minhas.map(c=>c.vencimento).sort().pop(),p.meses):proxDia(a.pago_ate||addDays(a.desde,-1),a.dia_venc);
+  let n=0;
+  while(addDays(due,-lead)<=hoje&&n<12){novos.push({academia_id:S.acad.id,aluno_id:a.id,plano_id:p.id,vencimento:due,valor:p.valor});due=addMonths(due,p.meses);n++}
+ }
+ if(novos.length)ok(await sb.from('wj_cobrancas').upsert(novos,{onConflict:'aluno_id,vencimento',ignoreDuplicates:true}));
+ return novos.length}
+
+/* ---------- Pix (BR Code estático) ---------- */
+const emv=(id,v)=>id+String(v.length).padStart(2,'0')+v;
+function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+const ascii=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function chavePix(tipo,c){c=(c||'').trim();if(tipo==='cpf'||tipo==='cnpj')return c.replace(/\D/g,'');
+ if(tipo==='tel'){const d=c.replace(/\D/g,'');return '+'+(d.startsWith('55')&&d.length>11?d:'55'+d)}if(tipo==='email')return c.toLowerCase();return c}
+function pixPayload(chave,nome,cidade,valor){
+ let p=emv('00','01')+emv('01','12')+emv('26',emv('00','br.gov.bcb.pix')+emv('01',chave))+emv('52','0000')+emv('53','986');
+ if(valor>0)p+=emv('54',Number(valor).toFixed(2));
+ p+=emv('58','BR')+emv('59',(ascii(nome)||'WEJIU').toUpperCase().slice(0,25))+emv('60',(ascii(cidade)||'BRASIL').toUpperCase().slice(0,15))+emv('62',emv('05','***'))+'6304';
+ return p+crc16(p)}
+const waNum=t=>{const d=(t||'').replace(/\D/g,'');return d.length>=12?d:'55'+d};
+
+/* ---------- mensagem ---------- */
+function mensagem(c){const a=alunoDe(c),p=planoDe(c),A=S.acad,k=calc(c),nome=(a.nome||'').split(' ')[0];
+ const termo=!p||p.meses===1?'mensalidade':'plano '+p.nome.toLowerCase();let t=`Oi, ${nome}! `;
+ if(k.dias<0)t+=`Sua ${termo} de ${money(c.valor)} vence dia ${dm(c.vencimento)}.`;
+ else if(k.dias===0)t+=`Sua ${termo} de ${money(c.valor)} vence hoje.`;
+ else if(k.comMulta)t+=`Sua ${termo} de ${money(c.valor)} venceu dia ${dm(c.vencimento)}. Com multa e juros: ${money(k.total)}.`;
+ else t+=`Sua ${termo} de ${money(c.valor)} venceu dia ${dm(c.vencimento)}. Dá pra pagar sem multa até ${dm(addDays(c.vencimento,A.carencia_dias))}.`;
+ let pix='';
+ if(A.pix_chave){pix=pixPayload(chavePix(A.pix_tipo,A.pix_chave),A.pix_nome||A.nome,A.pix_cidade,k.total);t+=`\n\nPix copia e cola:\n${pix}`}
+ if(p&&p.link_cartao)t+=`\n\nCartão: ${p.link_cartao}`;
+ t+=`\n\n${A.nome}`;return{texto:t,pix,k,a}}
+
+/* ---------- painel ---------- */
+function tCob(){
+ const hoje=hojeStr(),mes=hoje.slice(0,7),A=S.acad;
+ const ab=S.cobs.filter(c=>c.status==='aberta'&&alunoDe(c)).map(c=>({c,k:calc(c)}));
+ const atr=ab.filter(x=>x.k.dias>0).sort((a,b)=>b.k.dias-a.k.dias),ven=ab.filter(x=>x.k.dias<=0).sort((a,b)=>a.c.vencimento.localeCompare(b.c.vencimento));
+ const pag=S.cobs.filter(c=>(c.status==='paga'||c.status==='isenta')&&(c.pago_em||'').slice(0,7)===mes&&alunoDe(c)).sort((a,b)=>(b.pago_em||'').localeCompare(a.pago_em||''));
+ const rec=pag.filter(c=>c.status==='paga').reduce((t,c)=>t+Number(c.valor_pago??c.valor),0),
+  avc=ven.reduce((t,x)=>t+Number(x.c.valor),0),atv=atr.reduce((t,x)=>t+x.k.total,0);
+ const fila=ab.filter(x=>pendenteAviso(x.c)),semPlano=S.alunos.filter(a=>a.status==='ativo'&&(!a.plano_id||!a.dia_venc)).length;
+ const mesNome=new Date(hoje+'T12:00:00').toLocaleDateString('pt-BR',{month:'long'});
+ const tab=S.cobTab,lista=tab==='atr'?atr:tab==='ven'?ven:pag;
+ const rowC=(x,i)=>{const c=x.c||x,k=x.k||calc(c),a=alunoDe(c),p=planoDe(c);let ds,chip='';
+  if(c.status==='paga'){ds=`Pago em ${dm(c.pago_em.slice(0,10))} · ${esc(c.forma||'')}`;chip='<span class="chip">✓ pago</span>'}
+  else if(c.status==='isenta'){ds=`Isento · ${esc(c.motivo||'')}`;chip='<span class="chip soon">isento</span>'}
+  else if(k.dias<0){ds=`Vence dia ${dm(c.vencimento)} · ${esc(p?p.nome:'')}`;chip=`<span class="chip soon">em ${-k.dias} dia${k.dias===-1?'':'s'}</span>`}
+  else if(k.dias===0){ds=`Vence hoje · ${esc(p?p.nome:'')}`;chip='<span class="chip soon">hoje</span>'}
+  else if(k.comMulta){ds=`Venceu dia ${dm(c.vencimento)} · com multa · ${money(k.total)}`;chip=`<span class="chip late">! ${k.dias} dias</span>`}
+  else{ds=`Venceu dia ${dm(c.vencimento)} · carência`;chip=`<span class="chip soon">${k.dias} dia${k.dias===1?'':'s'}</span>`}
+  return `<div class="it ${i?'':'f'}" onclick="abrirCob('${c.id}')"><div style="min-width:0"><div class="nm">${esc(a.nome)}</div><div class="ds">${ds}</div></div><div class="r">${belt(a.faixa,a.grau)}${chip}</div></div>`};
+ return `<div class="h2">Cobranças<br>${mesNome}</div><div class="meta">${esc(A.nome)} · ${S.alunos.filter(a=>a.status==='ativo').length} alunos</div>
+ <div class="kp"><div><small>Recebido</small><b>${money0(rec)}</b></div><div><small>A vencer</small><b>${money0(avc)}</b></div><div><small>Atrasado</small><b>${money0(atv)}</b></div></div>
+ <div class="tabs"><button class="tab ${tab==='atr'?'on':''}" onclick="S.cobTab='atr';draw()">Atrasados ${atr.length}</button><button class="tab ${tab==='ven'?'on':''}" onclick="S.cobTab='ven';draw()">A vencer ${ven.length}</button><button class="tab ${tab==='pag'?'on':''}" onclick="S.cobTab='pag';draw()">Pagos ${pag.length}</button></div>
+ <button class="btn" onclick="filaCobrar()">Cobrar hoje (${fila.length})</button>
+ ${semPlano?`<div class="ds" style="margin-top:12px">${semPlano} aluno${semPlano>1?'s':''} sem plano ou dia de vencimento — não geram cobrança. <u onclick="S.tab='alunos';draw()" style="cursor:pointer">Ver alunos</u></div>`:''}
+ <div class="lab">${tab==='atr'?'Atrasados':tab==='ven'?'A vencer':'Pagos neste mês'}</div>
+ ${lista.length?lista.map((x,i)=>rowC(x,i)).join(''):`<div class="empty">${tab==='atr'?'Ninguém atrasado. 🎉':tab==='ven'?'Nenhuma cobrança a vencer ainda. Elas aparecem 3 dias antes do vencimento.':'Nenhum pagamento neste mês ainda.'}</div>`}`}
+
+function abrirCob(id){const c=S.cobs.find(x=>x.id===id);if(!c)return;const a=alunoDe(c),p=planoDe(c),k=calc(c);
+ const kv=(l,v)=>`<div class="kv nc"><span>${l}</span><b>${v}</b></div>`;
+ sheet(`<h3>${esc(a.nome)}</h3><div class="meta" style="margin-bottom:14px">${p?esc(p.nome):'Sem plano'} · vencimento ${dBR(c.vencimento)}</div>
+ ${kv('Valor',money(c.valor))}${k.comMulta?kv('Multa e juros',money(k.multa+k.juros))+kv('Total hoje',money(k.total)):''}
+ ${c.status==='aberta'?`<button class="btn" style="margin-top:16px" onclick="abrirMsg('${id}')">Cobrar no WhatsApp</button>
+  <button class="btn o" style="margin-top:10px" onclick="pagarForm('${id}')">Marcar como pago</button>
+  <button class="lnk" onclick="isentarForm('${id}')">Isentar este mês</button>`
+ :`${kv('Situação',c.status==='paga'?'Pago · '+esc(c.forma||''):'Isento · '+esc(c.motivo||''))}${c.status==='paga'?kv('Recebido',money(c.valor_pago??c.valor)):''}
+  <button class="lnk red" onclick="run(()=>desfazerCob('${id}'))">Desfazer</button>`}`)}
+
+function filaCobrar(){const hoje=hojeStr();
+ const ab=S.cobs.filter(c=>c.status==='aberta'&&alunoDe(c)).map(c=>({c,k:calc(c)})),fila=ab.filter(x=>pendenteAviso(x.c)).sort((a,b)=>b.k.dias-a.k.dias);
+ const feitos=ab.filter(x=>x.c.avisado_em&&(x.c.avisado_em||'').slice(0,10)===hoje&&!pendenteAviso(x.c));
+ const desc=k=>k.dias<0?`Lembrete · vence em ${-k.dias} dia${k.dias===-1?'':'s'}`:k.dias===0?'Vence hoje':k.comMulta?`Atrasado ${k.dias} dias · com multa`:`Venceu há ${k.dias} dia${k.dias===1?'':'s'} · sem multa`;
+ sheet(`<h3>Cobrar hoje</h3><div class="meta" style="margin-bottom:8px">${fila.length} aviso${fila.length===1?'':'s'} pendente${fila.length===1?'':'s'}${feitos.length?' · '+feitos.length+' enviado'+(feitos.length===1?'':'s'):''}</div>
+ ${fila.map((x,i)=>`<div class="it ${i?'':'f'}"><div style="min-width:0"><div class="nm">${esc(alunoDe(x.c).nome)}</div><div class="ds">${desc(x.k)}</div></div><div class="r"><button class="btn sm" onclick="abrirMsg('${x.c.id}')">Enviar</button></div></div>`).join('')||'<div class="empty">Nenhum aviso pendente hoje. 👌</div>'}
+ ${feitos.length?`<div class="lab">Já enviados hoje</div>${feitos.map((x,i)=>`<div class="it ${i?'':'f'}" onclick="abrirMsg('${x.c.id}')"><div><div class="nm">${esc(alunoDe(x.c).nome)}</div><div class="ds">${desc(x.k)}</div></div><div class="r"><span class="chip soon">enviado ✓</span></div></div>`).join('')}`:''}`)}
+
+function abrirMsg(id){const c=S.cobs.find(x=>x.id===id),m=mensagem(c),tel=m.a.telefone;
+ sheet(`<h3>Mensagem para ${esc((m.a.nome||'').split(' ')[0])}</h3><div class="meta" style="margin-bottom:12px">${tel?'WhatsApp '+esc(tel):'<span class="red">Sem WhatsApp cadastrado — copie a mensagem ou cadastre o número no aluno.</span>'}</div>
+ <div class="bub">${esc(m.texto)}</div>
+ ${S.acad.pix_chave?'':'<div class="ds red" style="margin-top:8px">Cadastre sua chave Pix em Ajustes para a mensagem levar o Pix copia e cola.</div>'}
+ <button class="btn" style="margin-top:16px" ${tel?'':'disabled'} onclick="run(()=>enviarWa('${id}'),this)">Abrir no WhatsApp</button>
+ <button class="btn o" style="margin-top:10px" onclick="copiar(mensagem(S.cobs.find(x=>x.id==='${id}')).texto)">Copiar mensagem</button>`)}
+async function enviarWa(id){const c=S.cobs.find(x=>x.id===id),m=mensagem(c);
+ window.open('https://wa.me/'+waNum(m.a.telefone)+'?text='+encodeURIComponent(m.texto),'_blank');
+ ok(await sb.from('wj_cobrancas').update({aviso_etapa:etapa(m.k.dias),avisado_em:new Date().toISOString()}).eq('id',id));
+ closeSheet();toast('Aviso registrado');await recarregar()}
+
+function pagarForm(id){const c=S.cobs.find(x=>x.id===id),k=calc(c);
+ sheet(`<h3>Marcar como pago</h3><div class="meta" style="margin-bottom:14px">${esc(alunoDe(c).nome)} · vencimento ${dBR(c.vencimento)}</div>
+ ${fld('Forma de pagamento',`<select class="inp" id="pg_f">${opts(['Pix','Dinheiro','Cartão','Outro'])}</select>`)}
+ ${fld('Valor recebido (R$)',inp('pg_v',String(k.total).replace('.',','),'','text','inputmode="decimal"'))}
+ <button class="btn" onclick="run(()=>confirmarPago('${id}'),this)">Confirmar pagamento</button>`)}
+function avancarPagoAte(c){const a=alunoDe(c),p=planoDe(c),fim=addDays(addMonths(c.vencimento,p?p.meses:1),-1);
+ return (!a.pago_ate||fim>a.pago_ate)?fim:null}
+async function confirmarPago(id){const c=S.cobs.find(x=>x.id===id),val=num(v('pg_v'));if(val===null||isNaN(val))throw new Error('Informe o valor recebido');
+ ok(await sb.from('wj_cobrancas').update({status:'paga',pago_em:new Date().toISOString(),forma:v('pg_f'),valor_pago:val}).eq('id',id));
+ const fim=avancarPagoAte(c);if(fim)ok(await sb.from('wj_alunos').update({pago_ate:fim}).eq('id',c.aluno_id));
+ closeSheet();toast('Pagamento registrado');await recarregar()}
+function isentarForm(id){const c=S.cobs.find(x=>x.id===id);
+ sheet(`<h3>Isentar este mês</h3><div class="meta" style="margin-bottom:14px">${esc(alunoDe(c).nome)} · vencimento ${dBR(c.vencimento)}. O mês fica sem cobrança.</div>
+ ${fld('Motivo',`<select class="inp" id="is_m">${opts(['Imprevisto','Viagem','Outro'])}</select>`)}${fld('Observação (opcional)',inp('is_o','','Ex.: lesão no joelho'))}
+ <button class="btn" onclick="run(()=>confirmarIsencao('${id}'),this)">Confirmar isenção</button>`)}
+async function confirmarIsencao(id){const c=S.cobs.find(x=>x.id===id),o=v('is_o');
+ ok(await sb.from('wj_cobrancas').update({status:'isenta',motivo:v('is_m')+(o?': '+o:''),pago_em:new Date().toISOString(),valor_pago:0}).eq('id',id));
+ const fim=avancarPagoAte(c);if(fim)ok(await sb.from('wj_alunos').update({pago_ate:fim}).eq('id',c.aluno_id));
+ closeSheet();toast('Mês isento');await recarregar()}
+async function desfazerCob(id){const c=S.cobs.find(x=>x.id===id),a=alunoDe(c);
+ ok(await sb.from('wj_cobrancas').update({status:'aberta',pago_em:null,forma:null,motivo:null,valor_pago:null}).eq('id',id));
+ if(a.pago_ate&&a.pago_ate>=c.vencimento)ok(await sb.from('wj_alunos').update({pago_ate:addDays(c.vencimento,-1)}).eq('id',a.id));
+ closeSheet();toast('Desfeito');await recarregar()}
 
 /* ---------- aluno ---------- */
 async function buscarAcad(c){const cod=(c||v('cod')).toUpperCase();if(!cod)throw new Error('Digite o código da academia');
