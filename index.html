@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>wejiu</title><meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+:root{--red:#D4181F;--bg:#fff;--fg:#0a0a0a;--mut:#707070;--line:#e2e2e2;--card:#f7f7f7;--inv:#0a0a0a;--invt:#fff;--dim:#b0b0b0}
+html.dark{--red:#F0393F;--bg:#0a0a0a;--fg:#f2f2f0;--mut:#8c8c8c;--line:#2a2a2a;--card:#151515;--inv:#f2f2f0;--invt:#0a0a0a;--dim:#4a4a4a}
+html,body{background:var(--bg);color:var(--fg);font-family:Jost,system-ui,sans-serif;min-height:100%}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:440px;margin:0 auto;padding:20px 22px 110px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;font-size:13px;color:var(--mut)}
+.top .acts{display:flex;gap:16px;align-items:center}.top button{background:none;border:0;color:var(--mut);cursor:pointer;font-size:13px;padding:4px}
+.logo{font-size:26px;letter-spacing:-.01em;color:var(--fg)}.logo.big{font-size:54px;text-align:center;margin:56px 0 8px}
+.tag{text-align:center;color:var(--mut);font-weight:300;font-size:16px;margin-bottom:40px}
+.h2{font-weight:300;font-size:34px;line-height:1.05}.meta{font-size:14px;color:var(--mut);margin-top:7px}
+.btn{display:block;width:100%;background:var(--inv);color:var(--invt);text-align:center;font-weight:500;padding:14px;border-radius:10px;font-size:15px;letter-spacing:.02em;border:1px solid var(--inv);cursor:pointer}
+.btn.o{background:transparent;color:var(--fg);border-color:var(--fg)}.btn.sm{display:inline-block;width:auto;padding:8px 14px;font-size:13px;border-radius:8px}
+.btn[disabled]{opacity:.5}
+.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font-size:14px;display:block;margin:18px auto 0}
+.lab{font-size:11px;letter-spacing:.18em;color:var(--mut);font-weight:500;margin:22px 0 6px;text-transform:uppercase}
+.fld{margin-bottom:12px}.fld label{display:block;font-size:11px;letter-spacing:.16em;color:var(--mut);font-weight:500;text-transform:uppercase;margin-bottom:5px}
+.inp{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:12px 13px;font-size:16px;outline:none;appearance:none;-webkit-appearance:none}
+.inp:focus{border-color:var(--fg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;border:1px solid var(--fg);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.seg button{flex:1;padding:10px 0;font-size:14px;font-weight:500;background:transparent;border:0;cursor:pointer}.seg .on{background:var(--inv);color:var(--invt)}
+.it{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:11px 0;cursor:pointer}.it.f{border-top:1px solid var(--line)}
+.nm{font-size:16px;font-weight:500}.ds{font-size:12.5px;color:var(--mut);margin-top:2px}
+.r{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.chip{font-size:11.5px;font-weight:500;padding:5px 10px;border-radius:99px;white-space:nowrap;letter-spacing:.02em;background:var(--inv);color:var(--invt)}
+.chip.soon{background:transparent;border:1px dashed var(--mut);color:var(--mut)}.chip.late{background:var(--bg);border:1px solid var(--red);color:var(--red)}
+.box{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:13px 15px;margin-top:12px}
+.banner{display:flex;align-items:center;gap:10px;border:1px solid var(--fg);border-radius:12px;padding:12px 14px;margin:16px 0 4px;cursor:pointer}
+.banner b{font-weight:500}.banner span{margin-left:auto;font-size:20px}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.kp div{padding:11px 0 11px 12px;border-left:1px solid var(--line)}.kp div:first-child{border:0;padding-left:0}
+.kp small{display:block;font-size:10.5px;letter-spacing:.14em;color:var(--mut);font-weight:500;text-transform:uppercase}.kp b{font-weight:300;font-size:25px}
+.kv{display:flex;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}.kv:first-of-type{border-top:1px solid var(--line)}.kv b{margin-left:auto;font-weight:500}
+.tg{width:44px;height:26px;border-radius:99px;border:1px solid var(--fg);position:relative;flex:none;margin-left:auto;cursor:pointer;background:transparent}
+.tg:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--fg);transition:.15s}.tg.on{background:var(--inv)}.tg.on:after{left:21px;background:var(--invt)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav div{max-width:440px;margin:0 auto;display:flex}.nav button{flex:1;background:none;border:0;padding:16px 0;font-size:14px;font-weight:500;color:var(--mut);cursor:pointer;border-top:2px solid transparent;margin-top:-1px}
+.nav .on{color:var(--fg);border-top-color:var(--fg)}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#sheet.open{display:flex}
+#sheet .in{background:var(--bg);width:100%;max-width:440px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:22px 22px 30px;border:1px solid var(--line)}
+#sheet h3{font-weight:300;font-size:28px;margin-bottom:4px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--inv);color:var(--invt);padding:11px 16px;border-radius:10px;font-size:14px;z-index:30;display:none;max-width:88%;text-align:center}
+.mut{color:var(--mut)}.red{color:var(--red)}.row{display:flex;gap:10px;align-items:center}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;letter-spacing:.2em;font-weight:500}
+.empty{color:var(--mut);font-size:14.5px;line-height:1.45;padding:14px 0}
+</style></head><body>
+<div id="app"></div><div id="sheet"><div class="in" id="sheetin"></div></div><div id="toast"></div>
+<script>
+const SB_URL='https://huagprlfwnmjrxfwkeak.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh1YWdwcmxmd25tanJ4ZndrZWFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1NDA1NjcsImV4cCI6MjA5MjExNjU2N30.oqLCi5qSdBRPnHFye0sy8rlaKQ-KcWL8W6sauNYbCB4';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const S={me:null,pessoa:null,acad:null,planos:[],alunos:[],meus:[],acads:{},planosAc:{},tab:'alunos',view:'boot',papel:'aluno',busca:null};
+const CONVITE=(new URLSearchParams(location.search).get('c')||'').toUpperCase();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dBR=d=>d?d.split('-').reverse().join('/'):'—';
+const num=v=>{v=String(v??'').trim();if(!v)return null;return v.includes(',')?Number(v.replace(/\./g,'').replace(',','.')):Number(v)};
+const FAIXAS=['branca','azul','roxa','marrom','preta'];
+const BELT={branca:'#f2f2f2',azul:'#1d4ed8',roxa:'#6d28d9',marrom:'#6b4423',preta:'#111'};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const WM=`<span style="font-weight:200">we</span><span style="font-weight:600">jiu</span>`;
+function belt(c,g,w=60,h=11){const bx=w*.70,bw=w*.20;let st='';for(let i=0;i<g;i++)st+=`<rect x="${bx+bw-(i+1)*(h*.28)-3}" y="${h*.08}" width="${h*.14}" height="${h*.84}" fill="#fff"/>`;const bar=c==='preta'?'#c81e1e':'#111';
+ return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect x="1" y="1" width="${w-2}" height="${h-2}" rx="${h*.12}" fill="${BELT[c]||'#ddd'}" style="stroke:var(--fg)" stroke-width="1"/><rect x="${bx}" y="1" width="${bw}" height="${h-2}" fill="${bar}"/>${st}</svg>`}
+const faixaTxt=(f,g)=>`Faixa ${f}${g?` · ${g}º grau`:''}`;
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+function sheet(h){$('#sheetin').innerHTML=h;$('#sheet').classList.add('open')}
+function closeSheet(){$('#sheet').classList.remove('open')}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+const msg=e=>{const m=(e&&e.message)||String(e);
+ if(/Invalid login/i.test(m))return'E-mail ou senha incorretos';if(/already registered/i.test(m))return'Esse e-mail já tem conta. Use "Entrar".';
+ if(/Password should/i.test(m))return'A senha precisa ter ao menos 6 caracteres';if(/invalid.*email|email.*invalid/i.test(m))return'E-mail inválido';
+ if(/not confirmed/i.test(m))return'Confirme o e-mail antes de entrar';if(/duplicate key/i.test(m))return'Já existe um cadastro igual';return m};
+async function run(fn,btn){if(btn)btn.disabled=true;try{await fn()}catch(e){console.error(e);toast(msg(e))}finally{if(btn)btn.disabled=false}}
+const ok=r=>{if(r.error)throw r.error;return r.data};
+const v=id=>{const e=$('#'+id);return e?e.value.trim():''};
+const opts=(arr,sel,lab)=>arr.map(x=>{const o=Array.isArray(x)?x:[x,lab?lab(x):x];return `<option value="${esc(o[0])}" ${String(o[0])===String(sel)?'selected':''}>${esc(o[1])}</option>`}).join('');
+const faixaSel=(id,f)=>`<select class="inp" id="${id}">${opts(FAIXAS,f,cap)}</select>`;
+const grauSel=(id,g)=>`<select class="inp" id="${id}">${opts([0,1,2,3,4],g,x=>x?x+'º grau':'sem grau')}</select>`;
+const planoSel=(id,p)=>`<select class="inp" id="${id}"><option value="">Sem plano</option>${S.planos.filter(x=>x.ativo||x.id===p).map(x=>`<option value="${x.id}" ${x.id===p?'selected':''}>${esc(x.nome)} · ${money(x.valor)}</option>`).join('')}</select>`;
+const diaSel=(id,d)=>`<select class="inp" id="${id}"><option value="">—</option>${opts(Array.from({length:28},(_,i)=>i+1),d,x=>'dia '+x)}</select>`;
+const fld=(l,h)=>`<div class="fld"><label>${l}</label>${h}</div>`;
+const inp=(id,val,ph,type='text',extra='')=>`<input class="inp" id="${id}" type="${type}" value="${esc(val??'')}" placeholder="${esc(ph||'')}" ${extra}>`;
+
+/* ---------- tema ---------- */
+function tema(t){let d=t;if(d===undefined){let s=null;try{s=localStorage.getItem('wj_dark')}catch(e){}d=s===null?matchMedia('(prefers-color-scheme: dark)').matches:s==='1'}
+ document.documentElement.classList.toggle('dark',!!d);document.querySelector('meta[name=theme-color]').content=d?'#0a0a0a':'#ffffff';return d}
+function alternarTema(){const d=!document.documentElement.classList.contains('dark');try{localStorage.setItem('wj_dark',d?'1':'0')}catch(e){}tema(d);if(S.view!=='boot')draw()}
+
+/* ---------- carregar ---------- */
+async function load(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){S.me=null;S.view='login';return draw()}
+ S.me=session.user;
+ S.pessoa=ok(await sb.from('wj_pessoas').select('*').eq('id',S.me.id).maybeSingle())||{nome:'',faixa:'branca',grau:0};
+ S.acad=ok(await sb.from('wj_academias').select('*').eq('dono_id',S.me.id).maybeSingle());
+ if(S.acad){await loadProf();S.view='prof'}
+ else if((S.me.user_metadata||{}).papel==='professor'&&!S.pularCriar){S.view='criar'}
+ else{await loadAluno();S.view='aluno'}
+ draw();
+ if(S.view==='aluno'&&CONVITE&&!S.meus.length&&!S.convitado){S.convitado=true;buscarAcad(CONVITE)}
+}
+async function loadProf(){
+ const id=S.acad.id;
+ S.planos=ok(await sb.from('wj_planos').select('*').eq('academia_id',id).order('meses').order('valor'))||[];
+ S.alunos=ok(await sb.from('wj_alunos').select('*').eq('academia_id',id).order('nome'))||[];
+}
+async function loadAluno(){
+ S.meus=ok(await sb.from('wj_alunos').select('*').eq('pessoa_id',S.me.id))||[];
+ const gr=(ok(await sb.from('wj_graduacoes').select('*').eq('pessoa_id',S.me.id))||[]).sort((a,b)=>(b.data+b.criado_em).localeCompare(a.data+a.criado_em));
+ S.atual=gr[0]?{faixa:gr[0].faixa,grau:gr[0].grau}:{faixa:S.pessoa.faixa,grau:S.pessoa.grau};
+ const ids=[...new Set(S.meus.map(a=>a.academia_id))];S.acads={};S.planosAc={};
+ if(ids.length){
+  (ok(await sb.from('wj_academias').select('*').in('id',ids))||[]).forEach(a=>S.acads[a.id]=a);
+  (ok(await sb.from('wj_planos').select('*').in('academia_id',ids))||[]).forEach(p=>S.planosAc[p.id]=p);
+ }
+}
+async function recarregar(){await load()}
+
+/* ---------- views ---------- */
+function draw(){
+ const a=$('#app');
+ const f={boot:()=>`<div class="wrap"><div class="logo big">${WM}</div></div>`,login:vLogin,signup:vSignup,criar:vCriar,prof:vProf,aluno:vAluno}[S.view];
+ a.innerHTML=f();
+}
+const topbar=()=>`<div class="top"><div class="logo">${WM}</div><div class="acts"><button onclick="alternarTema()" title="Modo escuro">${document.documentElement.classList.contains('dark')?'Claro':'Escuro'}</button><button onclick="sair()">Sair</button></div></div>`;
+function vLogin(){return `<div class="wrap"><div class="logo big">${WM}</div><div class="tag">nosso jiu</div>
+ ${fld('E-mail',inp('em','','voce@email.com','email','autocomplete="email"'))}
+ ${fld('Senha',inp('pw','','••••••','password','autocomplete="current-password"'))}
+ <button class="btn" style="margin-top:6px" onclick="run(entrar,this)">Entrar</button>
+ <button class="lnk" onclick="S.view='signup';draw()">Criar conta</button>
+ <button class="lnk" style="margin-top:6px" onclick="alternarTema()">Modo escuro / claro</button></div>`}
+function vSignup(){const prof=S.papel==='professor';
+ return `<div class="wrap"><div class="logo" style="margin-bottom:6px">${WM}</div><div class="h2" style="margin-bottom:18px">Criar conta</div>
+ <div class="seg"><button class="${!prof?'on':''}" onclick="S.papel='aluno';keep();draw()">Sou aluno</button><button class="${prof?'on':''}" onclick="S.papel='professor';keep();draw()">Sou professor</button></div>
+ ${fld('Nome',inp('nome',S.tmp?.nome,'Seu nome','text','autocomplete="name"'))}
+ ${fld('WhatsApp (opcional)',inp('tel',S.tmp?.tel,'(16) 99999-9999','tel','autocomplete="tel"'))}
+ ${prof?'':`<div class="two">${fld('Faixa',faixaSel('faixa',S.tmp?.faixa||'branca'))}${fld('Grau',grauSel('grau',S.tmp?.grau||0))}</div>`}
+ ${fld('E-mail',inp('em',S.tmp?.em,'voce@email.com','email','autocomplete="email"'))}
+ ${fld('Senha (mín. 6)',inp('pw','','••••••','password','autocomplete="new-password"'))}
+ <button class="btn" style="margin-top:6px" onclick="run(criarConta,this)">Criar conta</button>
+ <button class="lnk" onclick="S.view='login';draw()">Já tenho conta</button></div>`}
+function keep(){S.tmp={nome:v('nome'),tel:v('tel'),em:v('em'),faixa:v('faixa'),grau:v('grau')}}
+function vCriar(){return `<div class="wrap">${topbar()}<div class="h2">Sua<br>academia</div><div class="meta">Só o nome por enquanto. O resto você ajusta depois.</div>
+ <div style="margin-top:22px">${fld('Nome da academia',inp('anome','','Ex.: Alpha BJJ'))}</div>
+ <button class="btn" onclick="run(criarAcademia,this)">Criar academia</button>
+ <button class="lnk" onclick="S.pularCriar=true;load()">Agora não, quero entrar como aluno</button></div>`}
+
+function nav(){const t=[['cob','Cobranças'],['alunos','Alunos'],['aj','Ajustes']];
+ return `<div class="nav"><div>${t.map(([k,l])=>`<button class="${S.tab===k?'on':''}" onclick="S.tab='${k}';draw();scrollTo(0,0)">${l}</button>`).join('')}</div></div>`}
+function vProf(){const body={cob:tCob,alunos:tAlunos,aj:tAjustes}[S.tab]();return `<div class="wrap">${topbar()}${body}</div>${nav()}`}
+
+function tCob(){const at=S.alunos.filter(a=>a.status==='ativo'),sp=at.filter(a=>!a.plano_id).length,pend=S.alunos.filter(a=>a.status==='pendente').length;
+ return `<div class="h2">Cobranças</div><div class="meta">${esc(S.acad.nome)} · ${at.length} aluno${at.length===1?'':'s'}</div>
+ <div class="kp"><div><small>Ativos</small><b>${at.length}</b></div><div><small>Sem plano</small><b>${sp}</b></div><div><small>Aguardando</small><b>${pend}</b></div></div>
+ <div class="box"><div class="nm">Painel de cobranças</div><div class="ds" style="font-size:14px;line-height:1.45;margin-top:6px">Chega na próxima etapa: cobranças do mês, fila “cobrar hoje” e mensagem com Pix. Por enquanto, cadastre planos e alunos, informando até quando cada um já pagou.</div></div>`}
+
+function tAlunos(){
+ const pend=S.alunos.filter(a=>a.status==='pendente'),at=S.alunos.filter(a=>a.status==='ativo'),ina=S.alunos.filter(a=>a.status==='inativo');
+ const row=(a,f)=>{const p=S.planos.find(x=>x.id===a.plano_id);
+  return `<div class="it ${f?'f':''}" onclick="abrirAluno('${a.id}')"><div style="min-width:0"><div class="nm">${esc(a.nome)}</div><div class="ds">${p?esc(p.nome):'Sem plano'}${a.pago_ate?' · pago até '+dBR(a.pago_ate):''}</div></div><div class="r">${belt(a.faixa,a.grau)}${a.plano_id?'':'<span class="chip soon">sem plano</span>'}</div></div>`};
+ return `<div class="row" style="align-items:flex-start"><div><div class="h2">Alunos</div><div class="meta">${esc(S.acad.nome)} · ${at.length} ativo${at.length===1?'':'s'}</div></div><button class="btn sm" style="margin-left:auto" onclick="novoAluno()">+ Novo</button></div>
+ ${pend.length?`<div class="banner" onclick="listaPendentes()"><b>Novos alunos · ${pend.length} aguardando</b><span>›</span></div>`:''}
+ <div class="lab">Ativos</div>
+ ${at.length?at.map((a,i)=>row(a,i===0)).join(''):`<div class="empty">Nenhum aluno ainda. Toque em <b>+ Novo</b> ou passe o código da academia (em Ajustes) para os alunos entrarem sozinhos.</div>`}
+ ${ina.length?`<div class="lab">Inativos</div>${ina.map((a,i)=>row(a,i===0)).join('')}`:''}`}
+
+function linkConvite(){return location.origin+location.pathname+'?c='+S.acad.codigo}
+function tAjustes(){const a=S.acad;
+ const planos=S.planos.length?S.planos.map((p,i)=>`<div class="kv" onclick="editarPlano('${p.id}')"><span>${esc(p.nome)}${p.ativo?'':' <span class="mut">(inativo)</span>'}</span><b>${money(p.valor)}</b></div>`).join('')
+  :`<div class="empty">Nenhum plano ainda.</div><button class="btn o" onclick="run(planosExemplo,this)">Usar planos de exemplo</button>`;
+ return `<div class="h2">Ajustes</div><div class="meta">${esc(a.nome)}</div>
+ <div class="lab">Código da academia</div>
+ <div class="box"><div class="code">${esc(a.codigo)}</div><div class="ds" style="margin-top:8px">Alunos criam conta e entram com este código. Você aprova.</div>
+ <div class="row" style="margin-top:12px"><button class="btn o sm" onclick="copiar('${esc(a.codigo)}')">Copiar código</button><button class="btn o sm" onclick="copiar(linkConvite())">Copiar link</button></div></div>
+ <div class="lab">Academia</div>${fld('Nome',inp('a_nome',a.nome))}
+ <div class="lab">Chave Pix</div>
+ <div class="two">${fld('Tipo',`<select class="inp" id="a_pt">${opts([['','—'],['cpf','CPF'],['cnpj','CNPJ'],['email','E-mail'],['tel','Telefone'],['aleatoria','Aleatória']],a.pix_tipo)}</select>`)}${fld('Chave',inp('a_pc',a.pix_chave))}</div>
+ <div class="two">${fld('Nome do recebedor',inp('a_pn',a.pix_nome,'Como no banco'))}${fld('Cidade',inp('a_pci',a.pix_cidade))}</div>
+ <div class="lab">Multa e juros por atraso</div>
+ <div class="kv" style="border-top:1px solid var(--line)" onclick="this.querySelector('.tg').classList.toggle('on')"><span>Cobrar multa e juros</span><span class="tg ${a.multa_ativa?'on':''}" id="a_ma"></span></div>
+ <div class="two" style="margin-top:12px">${fld('Multa (%)',inp('a_mp',String(a.multa_pct).replace('.',','),'','text','inputmode="decimal"'))}${fld('Juros (% ao mês)',inp('a_jp',String(a.juros_mes_pct).replace('.',','),'','text','inputmode="decimal"'))}</div>
+ ${fld('Carência (dias após o vencimento)',inp('a_ca',a.carencia_dias,'','number','inputmode="numeric" min="0"'))}
+ <button class="btn" onclick="run(salvarAjustes,this)">Salvar ajustes</button>
+ <div class="lab">Planos</div>${planos}
+ ${S.planos.length?`<button class="btn o" style="margin-top:14px" onclick="editarPlano()">+ Novo plano</button>`:''}`}
+
+function vAluno(){const p={...S.pessoa,...(S.atual||{})},pn=(p.nome||'').split(' ')[0]||'aluno';
+ const cards=S.meus.filter(m=>m.status!=='inativo').map(m=>{const ac=S.acads[m.academia_id],pl=S.planosAc[m.plano_id];
+  return `<div class="box"><div class="nm">${esc(ac?ac.nome:'Academia')}</div>${m.status==='pendente'?`<div class="ds" style="font-size:14px;margin-top:6px">Aguardando o professor aprovar sua entrada.</div>`
+  :`<div class="ds" style="font-size:14px;margin-top:6px">${pl?esc(pl.nome)+' · '+money(pl.valor):'Plano ainda não definido'}${m.pago_ate?'<br>Pago até '+dBR(m.pago_ate):''}</div>`}</div>`}).join('');
+ return `<div class="wrap">${topbar()}<div class="h2">Olá,<br>${esc(pn)}</div>
+ <div style="margin:14px 0 4px">${belt(p.faixa,p.grau,150,24)}</div><div class="meta">${faixaTxt(p.faixa,p.grau)}</div>
+ <div class="lab">Minhas academias</div>${cards||`<div class="empty">Você ainda não está em nenhuma academia.</div>`}
+ <div class="lab">Entrar numa academia</div>${fld('Código da academia',inp('cod',S.busca?.codigo||CONVITE,'Ex.: A3F9C2','text','autocapitalize="characters" style="text-transform:uppercase"'))}
+ <button class="btn o" onclick="run(()=>buscarAcad(),this)">Buscar</button>
+ <button class="lnk" onclick="criarComoProf()">Sou professor — criar minha academia</button></div>`}
+
+/* ---------- auth ---------- */
+async function entrar(){ok(await sb.auth.signInWithPassword({email:v('em'),password:v('pw')}));await load()}
+async function criarConta(){
+ const nome=v('nome'),em=v('em'),pw=v('pw');if(!nome)throw new Error('Informe seu nome');if(!em||pw.length<6)throw new Error('Preencha e-mail e senha (mín. 6)');
+ const meta={nome,telefone:v('tel'),papel:S.papel};if(S.papel==='aluno'){meta.faixa=v('faixa')||'branca';meta.grau=String(v('grau')||0)}
+ const d=ok(await sb.auth.signUp({email:em,password:pw,options:{data:meta}}));
+ if(!d.session){S.view='login';draw();return toast('Conta criada. Confirme o e-mail e entre.')}
+ await load()}
+async function sair(){await sb.auth.signOut();S.acad=null;S.pularCriar=false;S.papel='aluno';S.tmp=null;S.meus=[];S.alunos=[];S.convitado=false;S.view='login';draw()}
+function criarComoProf(){S.view='criar';draw()}
+
+/* ---------- professor ---------- */
+async function criarAcademia(){const n=v('anome');if(!n)throw new Error('Informe o nome da academia');
+ ok(await sb.from('wj_academias').insert({dono_id:S.me.id,nome:n}).select().single());S.tab='aj';await load()}
+async function salvarAjustes(){
+ const mp=num(v('a_mp')),jp=num(v('a_jp')),ca=parseInt(v('a_ca')||'0',10);
+ if(!v('a_nome'))throw new Error('Informe o nome da academia');if([mp,jp].some(x=>x===null||isNaN(x)||x<0))throw new Error('Multa e juros precisam ser números');
+ ok(await sb.from('wj_academias').update({nome:v('a_nome'),pix_tipo:v('a_pt')||null,pix_chave:v('a_pc')||null,pix_nome:v('a_pn')||null,pix_cidade:v('a_pci')||null,
+  multa_ativa:$('#a_ma').classList.contains('on'),multa_pct:mp,juros_mes_pct:jp,carencia_dias:isNaN(ca)?3:ca}).eq('id',S.acad.id));
+ toast('Ajustes salvos');await recarregar()}
+function copiar(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copiado'),()=>toast(t))}
+async function planosExemplo(){const id=S.acad.id;
+ ok(await sb.from('wj_planos').insert([{academia_id:id,nome:'Mensal',meses:1,valor:150},{academia_id:id,nome:'Trimestral',meses:3,valor:400},{academia_id:id,nome:'Anual',meses:12,valor:1400}]));
+ toast('Planos criados. Ajuste os valores.');await recarregar()}
+function editarPlano(id){const p=S.planos.find(x=>x.id===id)||{nome:'',meses:1,valor:'',link_cartao:'',ativo:true};
+ sheet(`<h3>${id?'Plano':'Novo plano'}</h3><div style="height:14px"></div>
+ ${fld('Nome',inp('p_n',p.nome,'Ex.: Mensal'))}
+ <div class="two">${fld('Duração',`<select class="inp" id="p_m">${opts([[1,'1 mês'],[3,'3 meses'],[6,'6 meses'],[12,'12 meses']],p.meses)}</select>`)}${fld('Valor (R$)',inp('p_v',p.valor===''?'':String(p.valor).replace('.',','),'150,00','text','inputmode="decimal"'))}</div>
+ ${fld('Link de pagamento no cartão (opcional)',inp('p_l',p.link_cartao,'https://…','url'))}
+ <div class="kv" style="border-top:1px solid var(--line)" onclick="this.querySelector('.tg').classList.toggle('on')"><span>Plano ativo</span><span class="tg ${p.ativo?'on':''}" id="p_a"></span></div>
+ <button class="btn" style="margin-top:16px" onclick="run(()=>salvarPlano('${id||''}'),this)">Salvar</button>
+ ${id?`<button class="lnk red" onclick="run(()=>excluirPlano('${id}'))">Excluir plano</button>`:''}`)}
+async function salvarPlano(id){const val=num(v('p_v'));if(!v('p_n'))throw new Error('Dê um nome ao plano');if(val===null||isNaN(val))throw new Error('Informe o valor');
+ const o={nome:v('p_n'),meses:+v('p_m'),valor:val,link_cartao:v('p_l')||null,ativo:$('#p_a').classList.contains('on')};
+ ok(id?await sb.from('wj_planos').update(o).eq('id',id):await sb.from('wj_planos').insert({...o,academia_id:S.acad.id}));closeSheet();await recarregar()}
+async function excluirPlano(id){ok(await sb.from('wj_planos').delete().eq('id',id));closeSheet();toast('Plano excluído');await recarregar()}
+
+function novoAluno(){sheet(`<h3>Novo aluno</h3><div class="meta" style="margin-bottom:14px">Para quem ainda não tem conta no app.</div>
+ ${fld('Nome',inp('n_n','','Nome do aluno'))}${fld('WhatsApp',inp('n_t','','(16) 99999-9999','tel'))}
+ <div class="two">${fld('Faixa',faixaSel('n_f','branca'))}${fld('Grau',grauSel('n_g',0))}</div>
+ ${fld('Plano',planoSel('n_p',''))}
+ <div class="two">${fld('Dia do vencimento',diaSel('n_d',''))}${fld('Já pagou até',inp('n_pa','','','date'))}</div>
+ <button class="btn" onclick="run(salvarNovoAluno,this)">Cadastrar aluno</button>`)}
+async function salvarNovoAluno(){if(!v('n_n'))throw new Error('Informe o nome');
+ ok(await sb.from('wj_alunos').insert({academia_id:S.acad.id,nome:v('n_n'),telefone:v('n_t')||null,faixa:v('n_f'),grau:+v('n_g'),plano_id:v('n_p')||null,dia_venc:v('n_d')?+v('n_d'):null,pago_ate:v('n_pa')||null,status:'ativo'}));
+ closeSheet();toast('Aluno cadastrado');await recarregar()}
+function abrirAluno(id){const a=S.alunos.find(x=>x.id===id);if(!a)return;
+ sheet(`<h3>${esc(a.nome)}</h3><div class="meta" style="margin-bottom:6px">${faixaTxt(a.faixa,a.grau)}${a.pessoa_id?' · tem conta no app':' · sem conta'}</div><div style="margin:8px 0 14px">${belt(a.faixa,a.grau,120,20)}</div>
+ ${fld('Nome',inp('e_n',a.nome))}${fld('WhatsApp',inp('e_t',a.telefone,'','tel'))}${fld('Plano',planoSel('e_p',a.plano_id))}
+ <div class="two">${fld('Dia do vencimento',diaSel('e_d',a.dia_venc))}${fld('Pago até',inp('e_pa',a.pago_ate,'','date'))}</div>
+ <button class="btn" onclick="run(()=>salvarAluno('${id}'),this)">Salvar</button>
+ <button class="btn o" style="margin-top:10px" onclick="lancarGrad('${id}')">Lançar graduação</button>
+ <button class="lnk" onclick="run(()=>setStatus('${id}','${a.status==='inativo'?'ativo':'inativo'}'))">${a.status==='inativo'?'Reativar aluno':'Marcar como inativo'}</button>`)}
+async function salvarAluno(id){if(!v('e_n'))throw new Error('Informe o nome');
+ ok(await sb.from('wj_alunos').update({nome:v('e_n'),telefone:v('e_t')||null,plano_id:v('e_p')||null,dia_venc:v('e_d')?+v('e_d'):null,pago_ate:v('e_pa')||null}).eq('id',id));closeSheet();toast('Salvo');await recarregar()}
+async function setStatus(id,s){ok(await sb.from('wj_alunos').update({status:s}).eq('id',id));closeSheet();await recarregar()}
+function lancarGrad(id){const a=S.alunos.find(x=>x.id===id);const hoje=new Date().toISOString().slice(0,10);
+ sheet(`<h3>Lançar graduação</h3><div class="meta" style="margin-bottom:14px">${esc(a.nome)} · hoje ${faixaTxt(a.faixa,a.grau)}</div>
+ <div class="two">${fld('Faixa',faixaSel('g_f',a.faixa))}${fld('Grau',grauSel('g_g',a.grau))}</div>${fld('Data',inp('g_d',hoje,'','date'))}
+ <button class="btn" onclick="run(()=>salvarGrad('${id}'),this)">Confirmar graduação</button>`)}
+async function salvarGrad(id){ok(await sb.from('wj_graduacoes').insert({aluno_id:id,faixa:v('g_f'),grau:+v('g_g'),data:v('g_d')||undefined,confirmada:true,lancada_por:S.me.id}));closeSheet();toast('Graduação lançada');await recarregar()}
+
+function listaPendentes(){const pend=S.alunos.filter(a=>a.status==='pendente');
+ sheet(`<h3>Novos alunos</h3><div class="meta" style="margin-bottom:8px">Toque para aprovar.</div>${pend.map((a,i)=>`<div class="it ${i?'':'f'}" onclick="aprovarForm('${a.id}')"><div><div class="nm">${esc(a.nome)}</div><div class="ds">${faixaTxt(a.faixa,a.grau)}</div></div><div class="r">${belt(a.faixa,a.grau)}</div></div>`).join('')||'<div class="empty">Ninguém aguardando.</div>'}`)}
+function aprovarForm(id){const a=S.alunos.find(x=>x.id===id);const manuais=S.alunos.filter(x=>!x.pessoa_id&&x.status!=='pendente');
+ sheet(`<h3>${esc(a.nome)}</h3><div class="meta" style="margin-bottom:8px">${faixaTxt(a.faixa,a.grau)} · informada pelo aluno</div>
+ ${manuais.length?fld('Já cadastrei este aluno?',`<select class="inp" id="ap_m"><option value="">Não, é novo</option>${manuais.map(m=>`<option value="${m.id}">Sim, é o ${esc(m.nome)}</option>`).join('')}</select>`):''}
+ ${fld('Plano',planoSel('ap_p',''))}<div class="two">${fld('Dia do vencimento',diaSel('ap_d',''))}${fld('Já pagou até',inp('ap_pa','','','date'))}</div>
+ <div class="ds" style="margin:-4px 0 14px">“Já pagou até” evita cobrar de novo quem já está em dia.</div>
+ <button class="btn" onclick="run(()=>aprovar('${id}'),this)">Aprovar</button>
+ <button class="lnk red" onclick="run(()=>recusar('${id}'))">Recusar</button>`)}
+async function aprovar(id){const m=$('#ap_m');
+ ok(await sb.rpc('wj_aprovar_aluno',{p_aluno:id,p_plano:v('ap_p')||null,p_dia:v('ap_d')?+v('ap_d'):null,p_pago_ate:v('ap_pa')||null,p_mesclar:m&&m.value?m.value:null}));
+ closeSheet();toast('Aluno aprovado');await recarregar()}
+async function recusar(id){ok(await sb.from('wj_alunos').delete().eq('id',id));closeSheet();await recarregar()}
+
+/* ---------- aluno ---------- */
+async function buscarAcad(c){const cod=(c||v('cod')).toUpperCase();if(!cod)throw new Error('Digite o código da academia');
+ const r=ok(await sb.rpc('wj_buscar_academia',{p_codigo:cod}));const a=Array.isArray(r)?r[0]:r;
+ if(!a)throw new Error('Código não encontrado');S.busca={codigo:cod,id:a.id,nome:a.nome};
+ sheet(`<h3>${esc(a.nome)}</h3><div class="meta" style="margin-bottom:16px">Enviar pedido para entrar nesta academia? O professor precisa aprovar.</div>
+ <button class="btn" onclick="run(()=>pedirEntrada('${esc(cod)}'),this)">Pedir para entrar</button><button class="lnk" onclick="closeSheet()">Cancelar</button>`)}
+async function pedirEntrada(cod){ok(await sb.rpc('wj_pedir_entrada',{p_codigo:cod}));closeSheet();S.busca=null;toast('Pedido enviado');await recarregar()}
+
+/* ---------- start ---------- */
+tema();
+if(CONVITE)S.papel='aluno';
+sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'&&S.view!=='login'){S.view='login';draw()}});
+load().catch(e=>{console.error(e);S.view='login';draw();toast(msg(e))});
+</script></body></html>
