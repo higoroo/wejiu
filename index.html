@@ -54,6 +54,7 @@ button,input,select{font:inherit;color:inherit}
 .bub{border:1px solid var(--line);background:var(--card);border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:14.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
 .pixc{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--mut);word-break:break-all;line-height:1.35}
 .kv.nc{cursor:default}
+.leg h4{font-size:15px;font-weight:600;margin:22px 0 6px;letter-spacing:.01em}.leg p,.leg li{font-size:14.5px;line-height:1.55}.leg ul{padding-left:20px}.leg li{margin:3px 0}.leg a{color:var(--fg)}
 .mut{color:var(--mut)}.red{color:var(--red)}.row{display:flex;gap:10px;align-items:center}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;letter-spacing:.2em;font-weight:500}
 .empty{color:var(--mut);font-size:14.5px;line-height:1.45;padding:14px 0}
@@ -63,7 +64,9 @@ button,input,select{font:inherit;color:inherit}
 const SB_URL='https://huagprlfwnmjrxfwkeak.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh1YWdwcmxmd25tanJ4ZndrZWFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1NDA1NjcsImV4cCI6MjA5MjExNjU2N30.oqLCi5qSdBRPnHFye0sy8rlaKQ-KcWL8W6sauNYbCB4';
 const sb=supabase.createClient(SB_URL,SB_KEY);
-const S={me:null,pessoa:null,acad:null,planos:[],alunos:[],meus:[],acads:{},planosAc:{},tab:'alunos',cobs:[],cobTab:'atr',cobsA:[],trs:[],grads:[],calMes:null,tipoSel:null,tabA:'ini',maisAc:false,view:'boot',papel:'aluno',busca:null};
+const S={recovery:/type=recovery/.test(location.hash),voltar:'login',resetOk:false,me:null,pessoa:null,acad:null,planos:[],alunos:[],meus:[],acads:{},planosAc:{},tab:'alunos',cobs:[],cobTab:'atr',cobsA:[],trs:[],grads:[],calMes:null,tipoSel:null,tabA:'ini',maisAc:false,view:'boot',papel:'aluno',busca:null};
+const CONTATO='higorosaint@gmail.com';  // e-mail de contato (aparece nos Termos)
+const RECOVERY=/type=recovery/.test(location.hash),LINK_ERRO=/error_code=otp_expired|error=access_denied/.test(location.hash);
 const CONVITE=(new URLSearchParams(location.search).get('c')||'').toUpperCase();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -84,7 +87,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()})
 const msg=e=>{const m=(e&&e.message)||String(e);
  if(/Invalid login/i.test(m))return'E-mail ou senha incorretos';if(/already registered/i.test(m))return'Esse e-mail já tem conta. Use "Entrar".';
  if(/Password should/i.test(m))return'A senha precisa ter ao menos 6 caracteres';if(/invalid.*email|email.*invalid/i.test(m))return'E-mail inválido';
- if(/not confirmed/i.test(m))return'Confirme o e-mail antes de entrar';if(/duplicate key/i.test(m))return'Já existe um cadastro igual';return m};
+ if(/rate limit|too many|seconds/i.test(m))return'Muitas tentativas. Aguarde alguns minutos e tente de novo.';if(/same.*password|different from the old/i.test(m))return'Escolha uma senha diferente da anterior';if(/not confirmed/i.test(m))return'Confirme o e-mail antes de entrar';if(/duplicate key/i.test(m))return'Já existe um cadastro igual';return m};
 async function run(fn,btn){if(btn)btn.disabled=true;try{await fn()}catch(e){console.error(e);toast(msg(e))}finally{if(btn)btn.disabled=false}}
 const ok=r=>{if(r.error)throw r.error;return r.data};
 const v=id=>{const e=$('#'+id);return e?e.value.trim():''};
@@ -104,8 +107,9 @@ function alternarTema(){const d=!document.documentElement.classList.contains('da
 /* ---------- carregar ---------- */
 async function load(){
  const {data:{session}}=await sb.auth.getSession();
- if(!session){S.me=null;S.view='login';return draw()}
+ if(!session){S.me=null;S.view='login';draw();if(LINK_ERRO&&!S.avisouLink){S.avisouLink=true;toast('Esse link expirou. Peça um novo em “Esqueci minha senha”.')}return}
  S.me=session.user;
+ if(S.recovery){S.view='novasenha';return draw()}
  S.pessoa=ok(await sb.from('wj_pessoas').select('*').eq('id',S.me.id).maybeSingle())||{nome:'',faixa:'branca',grau:0};
  S.acad=ok(await sb.from('wj_academias').select('*').eq('dono_id',S.me.id).maybeSingle());
  if(S.acad){await loadProf();S.view='prof'}
@@ -140,7 +144,7 @@ async function recarregar(){await load()}
 /* ---------- views ---------- */
 function draw(){
  const a=$('#app');
- const f={boot:()=>`<div class="wrap"><div class="logo big">${WM}</div></div>`,login:vLogin,signup:vSignup,criar:vCriar,prof:vProf,aluno:vAluno}[S.view];
+ const f={boot:()=>`<div class="wrap"><div class="logo big">${WM}</div></div>`,login:vLogin,signup:vSignup,esqueci:vEsqueci,novasenha:vNovaSenha,termos:vTermos,criar:vCriar,prof:vProf,aluno:vAluno}[S.view];
  a.innerHTML=f();
 }
 const topbar=()=>`<div class="top"><div class="logo">${WM}</div><div class="acts"><button onclick="alternarTema()" title="Modo escuro">${document.documentElement.classList.contains('dark')?'Claro':'Escuro'}</button><button onclick="sair()">Sair</button></div></div>`;
@@ -149,7 +153,9 @@ function vLogin(){return `<div class="wrap"><div class="logo big">${WM}</div><di
  ${fld('Senha',inp('pw','','••••••','password','autocomplete="current-password"'))}
  <button class="btn" style="margin-top:6px" onclick="run(entrar,this)">Entrar</button>
  <button class="lnk" onclick="S.view='signup';draw()">Criar conta</button>
- <button class="lnk" style="margin-top:6px" onclick="alternarTema()">Modo escuro / claro</button></div>`}
+ <button class="lnk" style="margin-top:6px" onclick="S.view='esqueci';S.resetOk=false;draw()">Esqueci minha senha</button>
+ <button class="lnk" style="margin-top:6px;font-size:13px" onclick="abrirTermos()">Termos e privacidade</button>
+ <button class="lnk" style="margin-top:6px;font-size:13px" onclick="alternarTema()">Modo escuro / claro</button></div>`}
 function vSignup(){const prof=S.papel==='professor';
  return `<div class="wrap"><div class="logo" style="margin-bottom:6px">${WM}</div><div class="h2" style="margin-bottom:18px">Criar conta</div>
  <div class="seg"><button class="${!prof?'on':''}" onclick="S.papel='aluno';keep();draw()">Sou aluno</button><button class="${prof?'on':''}" onclick="S.papel='professor';keep();draw()">Sou professor</button></div>
@@ -158,7 +164,8 @@ function vSignup(){const prof=S.papel==='professor';
  ${prof?'':`<div class="two">${fld('Faixa',faixaSel('faixa',S.tmp?.faixa||'branca'))}${fld('Grau',grauSel('grau',S.tmp?.grau||0))}</div>`}
  ${fld('E-mail',inp('em',S.tmp?.em,'voce@email.com','email','autocomplete="email"'))}
  ${fld('Senha (mín. 6)',inp('pw','','••••••','password','autocomplete="new-password"'))}
- <button class="btn" style="margin-top:6px" onclick="run(criarConta,this)">Criar conta</button>
+ <div class="ds" style="margin:2px 0 12px">Ao criar a conta, você concorda com os <u style="cursor:pointer" onclick="keep();abrirTermos()">Termos de Uso e a Política de Privacidade</u>.</div>
+ <button class="btn" onclick="run(criarConta,this)">Criar conta</button>
  <button class="lnk" onclick="S.view='login';draw()">Já tenho conta</button></div>`}
 function keep(){S.tmp={nome:v('nome'),tel:v('tel'),em:v('em'),faixa:v('faixa'),grau:v('grau')}}
 function vCriar(){return `<div class="wrap">${topbar()}<div class="h2">Sua<br>academia</div><div class="meta">Só o nome por enquanto. O resto você ajusta depois.</div>
@@ -201,7 +208,8 @@ function tAjustes(){const a=S.acad;
  <div class="ds" style="margin:-6px 0 14px">Ex.: -3 = 3 dias antes; 0 = no dia; 3 = 3 dias depois. Depois do último, repete a cada 7 dias.</div>
  <button class="btn" onclick="run(salvarAjustes,this)">Salvar ajustes</button>
  <div class="lab">Planos</div>${planos}
- ${S.planos.length?`<button class="btn o" style="margin-top:14px" onclick="editarPlano()">+ Novo plano</button>`:''}`}
+ ${S.planos.length?`<button class="btn o" style="margin-top:14px" onclick="editarPlano()">+ Novo plano</button>`:''}
+ <button class="lnk" style="margin-top:26px;font-size:13px" onclick="abrirTermos()">Termos e privacidade</button>`}
 
 function navAluno(){const t=[['ini','Início'],['evo','Evolução'],['pag','Pagamentos']];
  return `<div class="nav"><div>${t.map(([k,l])=>`<button class="${S.tabA===k?'on':''}" onclick="S.tabA='${k}';draw();scrollTo(0,0)">${l}</button>`).join('')}</div></div>`}
@@ -221,7 +229,8 @@ function vInicio(){const p=atual(),pn=(p.nome||'').split(' ')[0]||'aluno';
  ${blocoTreino()}
  <div class="lab">Minhas academias</div>${cards||`<div class="empty">Você ainda não está em nenhuma academia.</div>`}
  ${vivos.length&&!S.maisAc?`<button class="lnk" style="text-align:left;margin:14px 0 0" onclick="S.maisAc=true;draw()">+ Entrar em outra academia</button>`:`<div class="lab">Entrar ${vivos.length?'em outra':'numa'} academia</div>${caixa}`}
- <button class="lnk" onclick="criarComoProf()">Sou professor — criar minha academia</button>`}
+ <button class="lnk" onclick="criarComoProf()">Sou professor — criar minha academia</button>
+ <button class="lnk" style="margin-top:6px;font-size:13px" onclick="abrirTermos()">Termos e privacidade</button>`}
 
 function vPag(){const meus=S.meus.filter(m=>m.status==='ativo');
  if(!meus.length)return `<div class="h2">Pagamentos</div><div class="empty">Quando você entrar numa academia e o professor aprovar, suas mensalidades aparecem aqui.</div>`;
@@ -328,6 +337,57 @@ async function salvarGradSelf(){ok(await sb.from('wj_graduacoes').insert({pessoa
 function gradInfo(id){const g=S.grads.find(x=>x.id===id);sheet(`<h3>Faixa ${g.faixa}${g.grau?` · ${g.grau}º grau`:''}</h3><div class="meta" style="margin-bottom:16px">${dBR(g.data)} · informada por você</div><button class="btn o" onclick="closeSheet()">Fechar</button><button class="lnk red" onclick="run(()=>removerGrad('${id}'))">Remover este registro</button>`)}
 async function removerGrad(id){ok(await sb.from('wj_graduacoes').delete().eq('id',id));closeSheet();await recarregar()}
 
+
+function vEsqueci(){return `<div class="wrap"><div class="logo" style="margin-bottom:6px">${WM}</div><div class="h2" style="margin-bottom:10px">Recuperar<br>senha</div>
+ ${S.resetOk?`<div class="box"><div class="nm">Pedido enviado</div><div class="ds" style="font-size:14px;line-height:1.45;margin-top:6px">Se esse e-mail tem conta, você vai receber um link para criar uma nova senha. Olhe também a caixa de spam. O link vale por pouco tempo.</div></div>
+  <button class="btn o" style="margin-top:14px" onclick="S.view='login';draw()">Voltar para o login</button>`
+ :`<div class="meta" style="margin-bottom:16px">Informe o e-mail da sua conta e enviamos um link para criar uma nova senha.</div>
+  ${fld('E-mail',inp('em',S.tmp?.em,'voce@email.com','email','autocomplete="email"'))}
+  <button class="btn" onclick="run(enviarReset,this)">Enviar link</button><button class="lnk" onclick="S.view='login';draw()">Voltar</button>`}</div>`}
+async function enviarReset(){const em=v('em');if(!em)throw new Error('Informe o e-mail');
+ ok(await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname}));S.resetOk=true;draw()}
+function vNovaSenha(){return `<div class="wrap"><div class="logo" style="margin-bottom:6px">${WM}</div><div class="h2" style="margin-bottom:10px">Nova senha</div><div class="meta" style="margin-bottom:16px">Escolha a senha que você vai usar daqui pra frente.</div>
+ ${fld('Nova senha (mín. 6)',inp('np','','••••••','password','autocomplete="new-password"'))}${fld('Repita a nova senha',inp('np2','','••••••','password','autocomplete="new-password"'))}
+ <button class="btn" onclick="run(salvarNovaSenha,this)">Salvar nova senha</button></div>`}
+async function salvarNovaSenha(){const a=v('np'),b=v('np2');if(a.length<6)throw new Error('A senha precisa ter ao menos 6 caracteres');if(a!==b)throw new Error('As senhas não são iguais');
+ ok(await sb.auth.updateUser({password:a}));S.recovery=false;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}toast('Senha alterada');await load()}
+
+const contatoTxt=()=>CONTATO?`<a href="mailto:${esc(CONTATO)}">${esc(CONTATO)}</a>`:'<b class="red">[defina o e-mail de contato no código: const CONTATO]</b>';
+function abrirTermos(){S.voltar=S.view;S.view='termos';draw();scrollTo(0,0)}
+function vTermos(){return `<div class="wrap leg"><div class="top"><div class="logo">${WM}</div><div class="acts"><button onclick="S.view=S.voltar||'login';draw()">‹ Voltar</button></div></div>
+<div class="h2">Termos e<br>privacidade</div><div class="meta">Atualizado em 17/12/2026</div>
+
+<h4>TERMOS DE USO</h4>
+<p><b>O que é o wejiu.</b> Uma ferramenta para academias de jiu-jitsu organizarem alunos e cobranças e para cada aluno acompanhar seus treinos e sua evolução. O wejiu está em fase de piloto: pode ter instabilidades e mudar.</p>
+<h4>Sua conta</h4>
+<ul><li>Você entra com e-mail e senha e é responsável por guardar sua senha.</li><li>Informe dados verdadeiros.</li><li>Uma mesma conta pode ser aluno e professor.</li></ul>
+<h4>Para academias (professores)</h4>
+<ul><li>A academia é responsável pelos dados dos alunos que cadastra, pelos planos, valores, vencimentos, multa e juros. Tudo isso é definido por ela, de acordo com o que combinou com o aluno.</li>
+<li>O wejiu <b>não recebe nem processa pagamentos</b>. O aluno paga direto à academia (Pix, cartão pelo link da academia ou outro meio). O wejiu só organiza as cobranças e monta a mensagem e o código Pix.</li>
+<li>A confirmação de que um pagamento foi recebido é feita pelo professor, manualmente.</li></ul>
+<h4>Para alunos</h4>
+<ul><li>Seu diário de treinos e suas anotações são seus.</li><li>Você pode entrar e sair de academias. Ao sair, seu histórico continua com você, mas cobranças em aberto continuam sendo um assunto entre você e a academia.</li></ul>
+<h4>Limites</h4>
+<p>O serviço é oferecido como está, sem garantia de funcionamento contínuo. O wejiu não responde por prejuízos decorrentes de cobranças, valores ou combinados entre academia e aluno. Podemos alterar estes termos e avisaremos no app.</p>
+
+<h4 style="margin-top:34px;font-size:17px">POLÍTICA DE PRIVACIDADE</h4>
+<p>Tratamos seus dados conforme a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018).</p>
+<h4>Quais dados</h4>
+<ul><li>Conta: nome, e-mail e senha (guardada de forma protegida), WhatsApp (opcional).</li><li>Jiu-jitsu: faixa, grau e histórico de graduações.</li><li>Diário: treinos marcados, tipo e anotações.</li><li>Academia: planos, vencimentos, cobranças e seu status, e a chave Pix da academia.</li></ul>
+<h4>Para que usamos</h4>
+<p>Para fazer o app funcionar: entrar na conta, mostrar seus dados, gerar cobranças e montar as mensagens. Não vendemos seus dados nem os usamos para publicidade.</p>
+<h4>Quem vê o quê</h4>
+<ul><li><b>Você</b> vê os seus dados e, se estiver vinculado a uma academia, o plano e as cobranças dela com você.</li><li><b>O professor</b> da sua academia vê nome, WhatsApp, faixa e grau, plano e cobranças.</li>
+<li><b>Seu diário de treinos e suas anotações são privados</b>: o professor não os vê.</li></ul>
+<p>Nos dados que a academia cadastra sobre seus alunos, a academia é a responsável (controladora) e o wejiu atua como operador.</p>
+<h4>Onde ficam os dados</h4>
+<p>Usamos serviços de terceiros para operar o app: Supabase (banco de dados e login) e GitHub Pages (hospedagem). Esses serviços podem armazenar dados em servidores fora do Brasil.</p>
+<h4>Seus direitos</h4>
+<p>Você pode pedir acesso, correção, portabilidade ou exclusão dos seus dados, e saber com quem os compartilhamos, falando conosco: ${contatoTxt()}.</p>
+<h4>Menores de 18 anos</h4>
+<p>Devem usar o app acompanhados e com o consentimento de um responsável.</p>
+<h4>Contato</h4><p>${contatoTxt()}</p>
+<button class="btn o" style="margin-top:26px" onclick="S.view=S.voltar||'login';draw()">Voltar</button></div>`}
 /* ---------- auth ---------- */
 async function entrar(){ok(await sb.auth.signInWithPassword({email:v('em'),password:v('pw')}));await load()}
 async function criarConta(){
@@ -555,6 +615,6 @@ async function pedirEntrada(cod){ok(await sb.rpc('wj_pedir_entrada',{p_codigo:co
 /* ---------- start ---------- */
 tema();
 if(CONVITE)S.papel='aluno';
-sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'&&S.view!=='login'){S.view='login';draw()}});
+sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){S.recovery=true;S.view='novasenha';draw()}else if(ev==='SIGNED_OUT'&&S.view!=='login'&&S.view!=='esqueci'&&S.view!=='termos'){S.view='login';draw()}});
 load().catch(e=>{console.error(e);S.view='login';draw();toast(msg(e))});
 </script></body></html>
